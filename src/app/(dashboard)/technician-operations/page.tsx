@@ -10,7 +10,7 @@ import {
     TechnicianOperationsFilter,
 } from '@/actions/operations';
 import { getProductsByCategory } from '@/actions/products';
-import { getPersonnel } from '@/actions/personnel';
+import { getActivePersonnelNames } from '@/actions/personnel';
 import {
     OPERATION_TYPE_LABELS,
     formatDateTime,
@@ -77,7 +77,7 @@ export default function TechnicianOperationsPage() {
 
     // Load initial reference data
     useEffect(() => {
-        getPersonnel().then(list => setTechnicians(list.filter(p => p.isActive))).catch(console.error);
+        getActivePersonnelNames().then(list => setTechnicians(list)).catch(console.error);
         getProductsByCategory('SCREEN').then(setScreens).catch(console.error);
         getProductsByCategory('LED').then(setLeds).catch(console.error);
         getProductsByCategory('LGP').then(setLgps).catch(console.error);

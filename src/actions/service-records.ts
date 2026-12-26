@@ -419,11 +419,13 @@ export async function assignServicePersonnel(recordId: string, personnelId: stri
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
 
+    const cleanPersonnelId = personnelId?.trim() || null;
+
     return prisma.serviceRecord.update({
         where: { id: recordId },
         data: {
-            assignedPersonnelId: personnelId,
-            status: 'ASSIGNED',
+            assignedPersonnelId: cleanPersonnelId,
+            status: cleanPersonnelId ? 'ASSIGNED' : 'PLANNED',
         },
     });
 }

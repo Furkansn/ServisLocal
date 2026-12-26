@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition, useRef } from 'react';
 import { getActiveRepairs, addOperation, completeRepair, updateOperation, deleteOperation } from '@/actions/operations';
 import { getMyWorkOrders, completePickup, completeDelivery, saveTicketPhoto, getServiceRecordPhotos, rescheduleServiceRecord, updateServiceRecordsOrder } from '@/actions/service-records';
 import { getProductsByCategory, addAccessoryToTicket } from '@/actions/products';
-import { getPersonnel } from '@/actions/personnel';
+import { getActivePersonnelNames } from '@/actions/personnel';
 import { compressImage } from '@/lib/image-utils';
 import { STATUS_LABELS, STATUS_COLORS } from '@/lib/state-machine';
 import { PRIORITY_LABELS, OPERATION_TYPE_LABELS, REQUEST_TYPE_LABELS, CUSTOMER_TYPE_LABELS, formatCurrency } from '@/lib/constants';
@@ -132,7 +132,7 @@ export default function TechnicianPage() {
         getProductsByCategory('LED').then(setLeds);
         getProductsByCategory('LGP').then(setLgps);
         getProductsByCategory('ACCESSORY').then(setAccessories);
-        getPersonnel().then(list => setTechnicians(list.filter(p => p.isActive))).catch(console.error);
+        getActivePersonnelNames().then(list => setTechnicians(list)).catch(console.error);
     }, []);
 
     const activeRepair = repairs.find((r) => r.id === activeId);

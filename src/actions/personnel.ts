@@ -1,6 +1,7 @@
 'use server';
 
 import prisma from '@/lib/prisma';
+import { auth } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
 import { Role } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
@@ -26,6 +27,22 @@ export async function getPersonnel() {
             permissions: true,
             createdAt: true,
             roles: true,
+        },
+        orderBy: { name: 'asc' },
+    });
+}
+
+export async function getActivePersonnelNames() {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
+
+    return prisma.personnel.findMany({
+        where: { isActive: true },
+        select: {
+            id: true,
+            name: true,
+            isActive: true,
+            roles: { select: { role: true } },
         },
         orderBy: { name: 'asc' },
     });

@@ -3,7 +3,7 @@
 import { useState, useEffect, useTransition } from 'react';
 import { getCompletedRepairs, addOperation, updateOperation, deleteOperation } from '@/actions/operations';
 import { getProductsByCategory } from '@/actions/products';
-import { getPersonnel } from '@/actions/personnel';
+import { getActivePersonnelNames } from '@/actions/personnel';
 import { STATUS_LABELS, STATUS_COLORS } from '@/lib/state-machine';
 import { PRIORITY_LABELS, OPERATION_TYPE_LABELS, REQUEST_TYPE_LABELS, CUSTOMER_TYPE_LABELS } from '@/lib/constants';
 
@@ -59,7 +59,7 @@ export default function CompletedRepairsPage() {
         getProductsByCategory('LED').then(setLeds);
         getProductsByCategory('LGP').then(setLgps);
         getProductsByCategory('ACCESSORY').then(setAccessories);
-        getPersonnel().then(list => setTechnicians(list.filter(p => p.isActive))).catch(console.error);
+        getActivePersonnelNames().then(list => setTechnicians(list)).catch(console.error);
     }, []);
 
     // Product search helper (Hide stock <= 0)

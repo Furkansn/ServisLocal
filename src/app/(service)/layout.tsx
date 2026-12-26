@@ -14,7 +14,7 @@ export default function ServiceLayout({ children }: { children: React.ReactNode 
     return (
         <SessionProvider>
             <div className="mobile-layout">
-                <MobileHeaderNav title="ServisLocal Saha" icon="🚐" />
+                <MobileHeaderNav title="Saha" icon="🚐" />
                 <main className="mobile-content">{children}</main>
                 <MobileBottomNav />
             </div>
@@ -64,30 +64,40 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
     const hasPanel = Boolean(firstWebModule);
 
     return (
-        <header className="mobile-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '20px' }}>{icon}</span>
-                <h1 style={{ fontSize: '15px', fontWeight: 700, margin: 0 }}>{title}</h1>
+        <header className="mobile-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                <span style={{ fontSize: '18px', lineHeight: 1 }}>{icon}</span>
+                <h1 style={{ fontSize: '14px', fontWeight: 800, margin: 0, whiteSpace: 'nowrap' }}>{title}</h1>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
                 <button
                     type="button"
                     className="btn btn-ghost btn-xs"
                     onClick={toggleTheme}
-                    style={{ fontSize: '12px', padding: '4px 8px', borderRadius: '16px', border: '1px solid var(--border-primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                    style={{
+                        fontSize: '14px',
+                        padding: '4px 7px',
+                        minHeight: '32px',
+                        minWidth: '32px',
+                        borderRadius: '16px',
+                        border: '1px solid var(--border-primary)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
                     title={theme === 'light' ? 'Koyu Moda Geç' : 'Aydınlık Moda Geç'}
                 >
-                    {theme === 'light' ? '🌙 Koyu' : '☀️ Aydınlık'}
+                    {theme === 'light' ? '🌙' : '☀️'}
                 </button>
 
                 {(hasTechnician || hasPanel) && (
-                    <div style={{ display: 'flex', background: 'var(--bg-secondary)', padding: '3px', borderRadius: '20px', border: '1px solid var(--border-color)', gap: '2px' }}>
+                    <div style={{ display: 'flex', background: 'var(--bg-secondary)', padding: '2px', borderRadius: '18px', border: '1px solid var(--border-primary)', gap: '2px' }}>
                         {hasService && (
                             <Link
                                 href="/service"
                                 className={`btn btn-xs ${pathname.startsWith('/service') ? 'btn-primary' : 'btn-ghost'}`}
-                                style={{ borderRadius: '16px', fontSize: '11px', padding: '3px 8px' }}
+                                style={{ borderRadius: '16px', fontSize: '11px', padding: '4px 8px', minHeight: '28px', minWidth: 'auto', whiteSpace: 'nowrap' }}
                             >
                                 🚚 Saha
                             </Link>
@@ -96,7 +106,7 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
                             <Link
                                 href="/technician"
                                 className={`btn btn-xs ${pathname.startsWith('/technician') ? 'btn-primary' : 'btn-ghost'}`}
-                                style={{ borderRadius: '16px', fontSize: '11px', padding: '3px 8px' }}
+                                style={{ borderRadius: '16px', fontSize: '11px', padding: '4px 8px', minHeight: '28px', minWidth: 'auto', whiteSpace: 'nowrap' }}
                             >
                                 🔧 Atölye
                             </Link>
@@ -105,7 +115,7 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
                             <Link
                                 href={firstWebModule.href}
                                 className="btn btn-ghost btn-xs"
-                                style={{ borderRadius: '16px', fontSize: '11px', padding: '3px 8px' }}
+                                style={{ borderRadius: '16px', fontSize: '11px', padding: '4px 8px', minHeight: '28px', minWidth: 'auto', whiteSpace: 'nowrap' }}
                             >
                                 📊 Panel
                             </Link>
@@ -113,7 +123,14 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
                     </div>
                 )}
 
-                <button className="btn btn-ghost btn-sm" style={{ padding: '4px' }} onClick={() => signOut({ callbackUrl: '/login' })} title="Çıkış Yap">🚪</button>
+                <button
+                    className="btn btn-ghost btn-sm"
+                    style={{ padding: '4px 6px', minHeight: '32px', minWidth: '32px' }}
+                    onClick={() => signOut({ callbackUrl: '/login' })}
+                    title="Çıkış Yap"
+                >
+                    🚪
+                </button>
             </div>
         </header>
     );

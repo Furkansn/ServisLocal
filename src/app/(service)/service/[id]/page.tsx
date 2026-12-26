@@ -508,41 +508,80 @@ export default function ServiceProcessPage() {
 
     return (
         <div style={{ maxWidth: '680px', margin: '0 auto', padding: '12px 14px calc(140px + env(safe-area-inset-bottom, 0px)) 14px' }}>
-            {/* Top Navigation Bar */}
+            {/* Top Navigation Bar (2-Row Mobile-Friendly Layout) */}
             <div
                 style={{
                     display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
+                    flexDirection: 'column',
+                    gap: '10px',
                     marginBottom: '14px',
-                    paddingBottom: '10px',
+                    paddingBottom: '12px',
                     borderBottom: '1px solid var(--border-primary)',
                 }}
             >
-                <Link
-                    href="/service"
-                    className="btn btn-secondary btn-sm"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', padding: '6px 12px' }}
-                >
-                    ← İşlerime Dön
-                </Link>
+                {/* Row 1: Back link + Status & Ticket No */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                    <Link
+                        href="/service"
+                        className="btn btn-secondary btn-sm"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', padding: '6px 12px', minHeight: '34px', whiteSpace: 'nowrap' }}
+                    >
+                        ← İşlerime Dön
+                    </Link>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        <span
+                            style={{
+                                padding: '4px 10px',
+                                borderRadius: '20px',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                whiteSpace: 'nowrap',
+                                background: isPickup ? 'rgba(59, 130, 246, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+                                color: isPickup ? '#2563eb' : '#059669',
+                                border: `1px solid ${isPickup ? 'rgba(59, 130, 246, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
+                            }}
+                        >
+                            {isPickup ? '📥 Teslim Alınacak' : '📤 Teslim Edilecek'}
+                        </span>
+                        <span
+                            style={{
+                                fontFamily: 'monospace',
+                                fontWeight: 700,
+                                fontSize: '12px',
+                                padding: '4px 8px',
+                                borderRadius: '6px',
+                                background: 'var(--bg-secondary)',
+                                border: '1px solid var(--border-primary)',
+                                whiteSpace: 'nowrap',
+                            }}
+                        >
+                            {ticket?.ticketNo}
+                        </span>
+                    </div>
+                </div>
+
+                {/* Row 2: Quick Receipt PDF & WhatsApp Actions */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <button
                         type="button"
                         onClick={handleShareReceipt}
                         disabled={isSharingReceipt}
                         className="btn btn-sm"
                         style={{
+                            flex: 1,
                             background: '#25D366',
                             color: '#ffffff',
                             borderColor: '#25D366',
                             fontWeight: 700,
-                            fontSize: '12px',
-                            padding: '5px 10px',
+                            fontSize: '12.5px',
+                            padding: '8px 12px',
+                            minHeight: '38px',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '4px',
+                            justifyContent: 'center',
+                            gap: '6px',
+                            whiteSpace: 'nowrap',
                         }}
                         title="Resmi A4 PDF Fişi Müşteriye WhatsApp'tan Gönder"
                     >
@@ -555,32 +594,6 @@ export default function ServiceProcessPage() {
                             compact
                         />
                     )}
-                    <span
-                        style={{
-                            padding: '4px 10px',
-                            borderRadius: '20px',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            background: isPickup ? 'rgba(59, 130, 246, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                            color: isPickup ? '#2563eb' : '#059669',
-                            border: `1px solid ${isPickup ? 'rgba(59, 130, 246, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
-                        }}
-                    >
-                        {isPickup ? '📥 Teslim Alınacak' : '📤 Teslim Edilecek'}
-                    </span>
-                    <span
-                        style={{
-                            fontFamily: 'monospace',
-                            fontWeight: 700,
-                            fontSize: '12px',
-                            padding: '4px 8px',
-                            borderRadius: '6px',
-                            background: 'var(--bg-secondary)',
-                            border: '1px solid var(--border-primary)',
-                        }}
-                    >
-                        {ticket?.ticketNo}
-                    </span>
                 </div>
             </div>
 

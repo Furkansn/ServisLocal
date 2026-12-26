@@ -45,6 +45,8 @@ export async function addOperation(data: {
             });
             if (remoteRes.success && remoteRes.saleId) {
                 remoteSaleId = remoteRes.saleId;
+            } else if (!remoteRes.success) {
+                console.error('[addOperation] Remote sale sync failed:', remoteRes.error);
             }
         }
     }
