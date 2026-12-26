@@ -218,6 +218,79 @@ export function openWhatsAppTemplate(ticket: any, templateKey: WhatsAppTemplateK
 }
 
 /**
+ * Loads an image source cleanly and renders it onto a right-sized transparent PNG canvas
+ * so jsPDF can embed it natively without hitting iOS Safari's SVG foreignObject image limits.
+ */
+async function rasterizeImageElement(
+    src: string,
+    targetPixelWidth: number,
+    targetPixelHeight: number
+): Promise<{ dataUrl: string; naturalWidth: number; naturalHeight: number } | null> {
+    if (!src) return null;
+
+    const img = await new Promise<HTMLImageElement | null>((resolve) => {
+        const el = new Image();
+        if (!src.startsWith('data:')) {
+            el.crossOrigin = 'anonymous';
+        }
+        el.onload = () => resolve(el);
+        el.onerror = () => resolve(null);
+        el.src = src;
+    });
+
+    if (!img || !img.naturalWidth || !img.naturalHeight) return null;
+
+    try {
+        if (typeof img.decode === 'function') {
+            await img.decode();
+        }
+    } catch {
+        // Ignore decode rejection if already loaded
+    }
+
+    // Scale to 2x display resolution (capped at 1400px) for sharp print quality & small PDF size
+    const maxDim = 1400;
+    const scale = Math.min(
+        2,
+        maxDim / Math.max(targetPixelWidth, targetPixelHeight, 1),
+        Math.max(img.naturalWidth / Math.max(targetPixelWidth, 1), img.naturalHeight / Math.max(targetPixelHeight, 1), 1)
+    );
+    const canvasW = Math.max(1, Math.round(targetPixelWidth * scale));
+    const canvasH = Math.max(1, Math.round(targetPixelHeight * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    // Fit with exact object-fit: contain proportions
+    const imgAspect = img.naturalWidth / img.naturalHeight;
+    const boxAspect = canvasW / canvasH;
+    let drawW = canvasW;
+    let drawH = canvasH;
+    let drawX = 0;
+    let drawY = 0;
+
+    if (imgAspect > boxAspect) {
+        drawH = canvasW / imgAspect;
+        drawY = (canvasH - drawH) / 2;
+    } else {
+        drawW = canvasH * imgAspect;
+        drawX = (canvasW - drawW) / 2;
+    }
+
+    ctx.clearRect(0, 0, canvasW, canvasH);
+    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+    return {
+        dataUrl: canvas.toDataURL('image/png'),
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+    };
+}
+
+/**
  * Renders the receipt DOM element into an A4 PDF file and shares it via:
  * 1. Mobile Web Share API (native share sheet → WhatsApp with PDF attached directly)
  * 2. Desktop fallback: Downloads the A4 PDF file + opens customer's WhatsApp chat with message
@@ -235,17 +308,40 @@ export async function shareReceiptViaWhatsApp({
         const safeTicketNo = String(ticket?.ticketNo || 'zero').replace(/[^a-zA-Z0-9_-]/g, '');
         const filename = `Servis-Fisi-${safeTicketNo}.pdf`;
 
-        const elWidth = receiptElement.offsetWidth || 794;
-        const elHeight = receiptElement.offsetHeight || 1123;
+        const containerRect = receiptElement.getBoundingClientRect();
+        const elWidth = receiptElement.offsetWidth || Math.round(containerRect.width) || 794;
+        const elHeight = receiptElement.offsetHeight || Math.round(containerRect.height) || 1123;
 
-        // 1. Capture high-res image of the exact A4 template DOM
-        const imgDataUrl = await toJpeg(receiptElement, {
+        // Collect all <img> elements and their exact coordinates relative to the receipt root
+        const imgNodes = Array.from(receiptElement.querySelectorAll('img'));
+        const imgDescriptors = imgNodes
+            .map((imgEl) => {
+                const rect = imgEl.getBoundingClientRect();
+                const src = imgEl.getAttribute('src') || imgEl.src;
+                return {
+                    src,
+                    x: rect.left - containerRect.left,
+                    y: rect.top - containerRect.top,
+                    width: rect.width || imgEl.offsetWidth,
+                    height: rect.height || imgEl.offsetHeight,
+                };
+            })
+            .filter((d) => Boolean(d.src) && d.width > 0 && d.height > 0);
+
+        // 1. Capture text, tables, shapes & dividers WITHOUT <img> nodes so the SVG stays tiny
+        //    and never hits iOS Safari's foreignObject image decoding/size limits.
+        const baseImgDataUrl = await toJpeg(receiptElement, {
             quality: 0.95,
             pixelRatio: 2,
             backgroundColor: '#ffffff',
-            cacheBust: true,
             width: elWidth,
             height: elHeight,
+            filter: (node) => {
+                if (node instanceof Element && node.tagName.toUpperCase() === 'IMG') {
+                    return false;
+                }
+                return true;
+            },
         });
 
         // 2. Build crisp A4 PDF (210mm x 297mm) using jsPDF
@@ -269,7 +365,26 @@ export async function shareReceiptViaWhatsApp({
         }
         const offsetX = (pageWidth - renderWidth) / 2;
 
-        pdf.addImage(imgDataUrl, 'JPEG', offsetX, 0, renderWidth, renderHeight, undefined, 'FAST');
+        // Layer 1: Text, tables, dividers, shapes
+        pdf.addImage(baseImgDataUrl, 'JPEG', offsetX, 0, renderWidth, renderHeight, undefined, 'FAST');
+
+        // Layer 2: Stamp every logo & TV diagram natively into jsPDF (100% reliable on iOS/Android)
+        const pxToMmX = renderWidth / elWidth;
+        const pxToMmY = renderHeight / elHeight;
+
+        for (const desc of imgDescriptors) {
+            try {
+                const raster = await rasterizeImageElement(desc.src, desc.width, desc.height);
+                if (!raster) continue;
+                const xMm = offsetX + desc.x * pxToMmX;
+                const yMm = desc.y * pxToMmY;
+                const wMm = desc.width * pxToMmX;
+                const hMm = desc.height * pxToMmY;
+                pdf.addImage(raster.dataUrl, 'PNG', xMm, yMm, wMm, hMm, undefined, 'FAST');
+            } catch (imgErr) {
+                console.warn('Could not embed receipt image into PDF:', imgErr);
+            }
+        }
 
         const pdfBlob = pdf.output('blob');
         const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
