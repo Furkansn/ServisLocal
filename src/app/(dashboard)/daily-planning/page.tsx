@@ -11,6 +11,7 @@ import {
 } from '@/actions/service-records';
 import { getPersonnelByRole } from '@/actions/personnel';
 import { getContactNotes, addContactNote } from '@/actions/contact-notes';
+import { WhatsAppQuickMenu } from '@/components/whatsapp/WhatsAppQuickMenu';
 import { STATUS_LABELS, STATUS_COLORS } from '@/lib/state-machine';
 import Link from 'next/link';
 import { TicketStatus } from '@prisma/client';
@@ -859,7 +860,10 @@ function ServiceRecordCard({
                         </div>
                     )}
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        {!isTask && ticket && (
+                            <WhatsAppQuickMenu ticket={ticket} recordType={record.type} compact />
+                        )}
                         {!isTask && (
                             <button 
                                 onClick={(e) => { e.preventDefault(); onShowNotes?.(); }}

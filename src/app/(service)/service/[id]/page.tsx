@@ -28,6 +28,7 @@ import {
 } from '@/lib/constants';
 import { PrintableReceipt } from '@/components/print/PrintableReceipt';
 import { shareReceiptViaWhatsApp } from '@/lib/whatsapp-receipt';
+import { WhatsAppQuickMenu } from '@/components/whatsapp/WhatsAppQuickMenu';
 import { getReceiptTemplate } from '@/actions/template';
 
 function formatWhatsAppLink(phone: string) {
@@ -547,6 +548,13 @@ export default function ServiceProcessPage() {
                     >
                         {isSharingReceipt ? '⏳ PDF Hazırlanıyor...' : '📄 Fiş Gönder (PDF)'}
                     </button>
+                    {ticket && (
+                        <WhatsAppQuickMenu
+                            ticket={{ ...ticket, deviceCondition }}
+                            recordType={record.type}
+                            compact
+                        />
+                    )}
                     <span
                         style={{
                             padding: '4px 10px',

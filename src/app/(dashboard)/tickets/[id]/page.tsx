@@ -17,6 +17,7 @@ import { TicketStatus, Role } from '@prisma/client';
 import { getReceiptTemplate } from '@/actions/template';
 import { PrintableReceipt } from '@/components/print/PrintableReceipt';
 import { shareReceiptViaWhatsApp } from '@/lib/whatsapp-receipt';
+import { WhatsAppQuickMenu } from '@/components/whatsapp/WhatsAppQuickMenu';
 import { useModulePermission } from '@/hooks/useModulePermission';
 import { useRef } from 'react';
 
@@ -622,6 +623,7 @@ export default function TicketDetailPage() {
                     >
                         {isSharingReceipt ? '⏳ PDF Hazırlanıyor...' : '📄 Fişi Gönder (PDF)'}
                     </button>
+                    <WhatsAppQuickMenu ticket={ticket} />
                     {!readOnly && (
                         <button className="btn btn-secondary btn-sm" onClick={() => router.push(`/tickets/${ticketId}/edit`)}>✏️ Düzenle</button>
                     )}
