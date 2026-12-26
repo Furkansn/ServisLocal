@@ -543,9 +543,9 @@ export default function ServiceProcessPage() {
                             alignItems: 'center',
                             gap: '4px',
                         }}
-                        title="Resmi Fişi Müşteriye WhatsApp'tan Gönder"
+                        title="Resmi A4 PDF Fişi Müşteriye WhatsApp'tan Gönder"
                     >
-                        {isSharingReceipt ? '⏳ Hazırlanıyor...' : '📲 Fiş Gönder'}
+                        {isSharingReceipt ? '⏳ PDF Hazırlanıyor...' : '📄 Fiş Gönder (PDF)'}
                     </button>
                     <span
                         style={{

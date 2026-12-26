@@ -618,9 +618,9 @@ export default function TicketDetailPage() {
                             alignItems: 'center',
                             gap: '4px',
                         }}
-                        title="Müşteriye WhatsApp Üzerinden Resmi Fiş Görseli Gönder"
+                        title="Müşteriye WhatsApp Üzerinden Resmi A4 PDF Fiş Gönder"
                     >
-                        {isSharingReceipt ? '⏳ Hazırlanıyor...' : '📲 Fişi Gönder'}
+                        {isSharingReceipt ? '⏳ PDF Hazırlanıyor...' : '📄 Fişi Gönder (PDF)'}
                     </button>
                     {!readOnly && (
                         <button className="btn btn-secondary btn-sm" onClick={() => router.push(`/tickets/${ticketId}/edit`)}>✏️ Düzenle</button>

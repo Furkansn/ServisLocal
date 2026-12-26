@@ -1,4 +1,4 @@
-import { toPng } from 'html-to-image';
+import { toJpeg } from 'html-to-image';
 
 export function formatWhatsAppPhone(phone?: string): string {
     if (!phone) return '';
@@ -31,13 +31,14 @@ export function generateWhatsAppMessage(ticket: any): string {
     if (ticket?.deviceCondition) {
         msg += `*Cihaz Durumu / Hasar:* ${ticket.deviceCondition}\n`;
     }
-    msg += `\nServis fişiniz ekte yer almaktadır. İyi günler dileriz.`;
+    msg += `\nServis fişiniz (PDF) ekte yer almaktadır. İyi günler dileriz.`;
     return msg;
 }
 
 /**
- * Shares the rendered receipt element directly via mobile Web Share API as an Image file (PNG).
- * If Web Share API with files is not supported (e.g. desktop browser), falls back to opening WhatsApp Web/App with text.
+ * Renders the receipt DOM element into an A4 PDF file and shares it via:
+ * 1. Mobile Web Share API (native share sheet → WhatsApp with PDF attached directly)
+ * 2. Desktop fallback: Downloads the A4 PDF file + opens customer's WhatsApp chat with message
  */
 export async function shareReceiptViaWhatsApp({
     receiptElement,
@@ -49,56 +50,96 @@ export async function shareReceiptViaWhatsApp({
     try {
         const phone = formatWhatsAppPhone(ticket?.customer?.phone || ticket?.repairer?.phone);
         const textMessage = generateWhatsAppMessage(ticket);
-        const filename = `Servis-Fisi-${ticket?.ticketNo || 'zero'}.png`;
+        const safeTicketNo = String(ticket?.ticketNo || 'zero').replace(/[^a-zA-Z0-9_-]/g, '');
+        const filename = `Servis-Fisi-${safeTicketNo}.pdf`;
 
-        // 1. Generate PNG Blob from DOM
-        const dataUrl = await toPng(receiptElement, {
+        const elWidth = receiptElement.offsetWidth || 794;
+        const elHeight = receiptElement.offsetHeight || 1123;
+
+        // 1. Capture high-res image of the exact A4 template DOM
+        const imgDataUrl = await toJpeg(receiptElement, {
             quality: 0.95,
             pixelRatio: 2,
             backgroundColor: '#ffffff',
             cacheBust: true,
+            width: elWidth,
+            height: elHeight,
         });
 
-        const res = await fetch(dataUrl);
-        const blob = await res.blob();
-        const file = new File([blob], filename, { type: 'image/png' });
+        // 2. Build crisp A4 PDF (210mm x 297mm) using jsPDF
+        const { jsPDF } = await import('jspdf');
+        const pdf = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'a4',
+            compress: true,
+        });
 
-        // 2. Check if Web Share API with files is supported (Mobile Safari, Chrome on Android, etc.)
+        const pageWidth = 210;
+        const pageHeight = 297;
+        const imgRatio = elHeight / elWidth;
+        let renderWidth = pageWidth;
+        let renderHeight = pageWidth * imgRatio;
+
+        if (renderHeight > pageHeight) {
+            renderHeight = pageHeight;
+            renderWidth = pageHeight / imgRatio;
+        }
+        const offsetX = (pageWidth - renderWidth) / 2;
+
+        pdf.addImage(imgDataUrl, 'JPEG', offsetX, 0, renderWidth, renderHeight, undefined, 'FAST');
+
+        const pdfBlob = pdf.output('blob');
+        const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+
+        // 3. Mobile / Supported browsers: Native Web Share API with PDF file
         if (
             typeof navigator !== 'undefined' &&
-            navigator.share &&
-            navigator.canShare &&
-            navigator.canShare({ files: [file] })
+            typeof navigator.share === 'function' &&
+            typeof navigator.canShare === 'function' &&
+            navigator.canShare({ files: [pdfFile] })
         ) {
-            await navigator.share({
-                title: `Servis Fişi - ${ticket?.ticketNo}`,
-                text: textMessage,
-                files: [file],
-            });
-            return { success: true, method: 'web-share' };
+            try {
+                await navigator.share({
+                    title: `Servis Fişi - ${ticket?.ticketNo || ''}`,
+                    text: textMessage,
+                    files: [pdfFile],
+                });
+                return { success: true, method: 'web-share' };
+            } catch (shareErr: any) {
+                if (shareErr?.name === 'AbortError') {
+                    return { success: false, method: 'web-share', error: 'Paylaşım iptal edildi.' };
+                }
+                // Some mobile browsers reject files+text together; retry with file-only share
+                await navigator.share({
+                    title: `Servis Fişi - ${ticket?.ticketNo || ''}`,
+                    files: [pdfFile],
+                });
+                return { success: true, method: 'web-share' };
+            }
         }
 
-        // 3. Fallback for Desktop: Trigger download of image + open WhatsApp chat
+        // 4. Desktop / Fallback: Download A4 PDF + open customer's WhatsApp chat
+        const pdfUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
-        link.href = dataUrl;
+        link.href = pdfUrl;
         link.download = filename;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(pdfUrl), 5000);
 
         const waUrl = phone
             ? `https://wa.me/${phone}?text=${encodeURIComponent(textMessage)}`
             : `https://wa.me/?text=${encodeURIComponent(textMessage)}`;
-        
+
         window.open(waUrl, '_blank');
         return { success: true, method: 'wa-link' };
     } catch (err: any) {
-        // User cancelled share dialog or error occurred
         if (err?.name === 'AbortError') {
             return { success: false, method: 'web-share', error: 'Paylaşım iptal edildi.' };
         }
-        console.error('Receipt sharing error:', err);
-        return { success: false, method: 'fallback', error: err.message || 'Fiş paylaşılamadı.' };
+        console.error('Receipt PDF sharing error:', err);
+        return { success: false, method: 'fallback', error: err?.message || 'PDF fiş paylaşılamadı.' };
     }
 }
-
