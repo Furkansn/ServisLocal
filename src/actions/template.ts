@@ -3,6 +3,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import prisma from '@/lib/prisma';
+import { requireModuleEdit } from '@/lib/server-permissions';
 
 const A4_TEMPLATE_PATH = path.join(process.cwd(), 'src/lib/receipt-template-a4.json');
 const ROLL_TEMPLATE_PATH = path.join(process.cwd(), 'src/lib/receipt-template-roll.json');
@@ -43,6 +44,7 @@ export async function getReceiptTemplate(format: 'a4' | 'roll' = 'a4') {
 
 export async function saveReceiptTemplate(templateData: any, format: 'a4' | 'roll' = 'a4') {
     try {
+        await requireModuleEdit('template-builder');
         const payload = { ...templateData, format };
 
         // 1. Save to Database (Neon PostgreSQL) - persistent across serverless instances

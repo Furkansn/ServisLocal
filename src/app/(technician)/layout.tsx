@@ -4,6 +4,11 @@ import { useState, useEffect } from 'react';
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import {
+    WEB_MODULES,
+    canViewModule,
+    type PermissionsMap,
+} from '@/lib/permissions';
 
 export default function TechnicianLayout({ children }: { children: React.ReactNode }) {
     return (
@@ -17,9 +22,18 @@ export default function TechnicianLayout({ children }: { children: React.ReactNo
     );
 }
 
+function getPermOpts(session: any) {
+    const user = session?.user as any;
+    return {
+        roles: Array.isArray(user?.roles) ? user.roles : [],
+        permissions: (user?.permissions as PermissionsMap | null) || null,
+        canAccessWeb: user?.canAccessWeb,
+        canAccessMobile: user?.canAccessMobile,
+    };
+}
+
 function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
     const { data: session } = useSession();
-    const userRoles: string[] = (session?.user as any)?.roles || [];
     const pathname = usePathname();
     const [theme, setTheme] = useState('dark');
 
@@ -43,9 +57,11 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
         }
     };
 
-    const hasService = userRoles.includes('SERVICE_STAFF');
-    const hasTechnician = userRoles.includes('TECHNICIAN');
-    const hasOperator = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const permOpts = getPermOpts(session);
+    const hasService = canViewModule('service', permOpts);
+    const hasTechnician = canViewModule('technician', permOpts);
+    const firstWebModule = WEB_MODULES.find((m) => canViewModule(m.key, permOpts));
+    const hasPanel = Boolean(firstWebModule);
 
     return (
         <header className="mobile-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px' }}>
@@ -55,7 +71,6 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                {/* Theme Switcher Button */}
                 <button
                     className="btn btn-ghost btn-xs"
                     onClick={toggleTheme}
@@ -65,26 +80,29 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
                     {theme === 'light' ? '🌙 Koyu' : '☀️ Aydınlık'}
                 </button>
 
-                {/* Role Switcher Pills if user has multiple roles */}
-                {((hasService && hasTechnician) || hasOperator) && (
+                {(hasService || hasPanel) && (
                     <div style={{ display: 'flex', background: 'var(--bg-secondary)', padding: '3px', borderRadius: '20px', border: '1px solid var(--border-color)', gap: '2px' }}>
-                        <Link
-                            href="/service"
-                            className={`btn btn-xs ${pathname.startsWith('/service') ? 'btn-primary' : 'btn-ghost'}`}
-                            style={{ borderRadius: '16px', fontSize: '11px', padding: '3px 8px' }}
-                        >
-                            🚚 Saha
-                        </Link>
-                        <Link
-                            href="/technician"
-                            className={`btn btn-xs ${pathname.startsWith('/technician') ? 'btn-primary' : 'btn-ghost'}`}
-                            style={{ borderRadius: '16px', fontSize: '11px', padding: '3px 8px' }}
-                        >
-                            🔧 Atölye
-                        </Link>
-                        {hasOperator && (
+                        {hasService && (
                             <Link
-                                href="/"
+                                href="/service"
+                                className={`btn btn-xs ${pathname.startsWith('/service') ? 'btn-primary' : 'btn-ghost'}`}
+                                style={{ borderRadius: '16px', fontSize: '11px', padding: '3px 8px' }}
+                            >
+                                🚚 Saha
+                            </Link>
+                        )}
+                        {hasTechnician && (
+                            <Link
+                                href="/technician"
+                                className={`btn btn-xs ${pathname.startsWith('/technician') ? 'btn-primary' : 'btn-ghost'}`}
+                                style={{ borderRadius: '16px', fontSize: '11px', padding: '3px 8px' }}
+                            >
+                                🔧 Atölye
+                            </Link>
+                        )}
+                        {firstWebModule && (
+                            <Link
+                                href={firstWebModule.href}
                                 className="btn btn-ghost btn-xs"
                                 style={{ borderRadius: '16px', fontSize: '11px', padding: '3px 8px' }}
                             >
@@ -103,11 +121,11 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
 function MobileBottomNav() {
     const pathname = usePathname();
     const { data: session } = useSession();
-    const userRoles: string[] = (session?.user as any)?.roles || [];
+    const permOpts = getPermOpts(session);
 
     const links: { href: string; label: string; icon: string }[] = [];
 
-    if (userRoles.includes('SERVICE_STAFF')) {
+    if (canViewModule('service', permOpts)) {
         links.push({ href: '/service', label: 'Saha', icon: '🚚' });
     }
 

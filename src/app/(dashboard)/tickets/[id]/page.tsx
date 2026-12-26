@@ -17,6 +17,7 @@ import { TicketStatus, Role } from '@prisma/client';
 import { getReceiptTemplate } from '@/actions/template';
 import { PrintableReceipt } from '@/components/print/PrintableReceipt';
 import { shareReceiptViaWhatsApp } from '@/lib/whatsapp-receipt';
+import { useModulePermission } from '@/hooks/useModulePermission';
 import { useRef } from 'react';
 
 type Ticket = Awaited<ReturnType<typeof getTicketById>>;
@@ -25,6 +26,7 @@ export default function TicketDetailPage() {
     const params = useParams();
     const router = useRouter();
     const { data: session } = useSession();
+    const { isReadOnly: isTicketsReadOnly } = useModulePermission('tickets');
     const ticketId = params.id as string;
     const [ticket, setTicket] = useState<Ticket>(null);
     const [isPending, startTransition] = useTransition();
@@ -371,10 +373,10 @@ export default function TicketDetailPage() {
     }
 
     const userRoles = (session?.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
     const isClosed = ticket.status === TicketStatus.TAMAMLANDI;
-    const readOnly = isReadOnly(ticket.status) || (isClosed && !isManager);
-    const nextStatuses = isClosed && !isManager ? [] : getNextStatuses(ticket.status);
+    const readOnly = isTicketsReadOnly || isReadOnly(ticket.status) || (isClosed && !isManager);
+    const nextStatuses = isTicketsReadOnly || (isClosed && !isManager) ? [] : getNextStatuses(ticket.status);
     const remaining = Number(ticket.totalAmount) - Number(ticket.paidAmount);
     const customerName = ticket.customer?.name || ticket.repairer?.name || '-';
     const customerPhone = ticket.customer?.phone || ticket.repairer?.phone || '';
@@ -1202,7 +1204,7 @@ export default function TicketDetailPage() {
                                 {ticket.payments.map((p) => {
                                     const hoursSinceCreation = (new Date().getTime() - new Date(p.createdAt).getTime()) / (1000 * 60 * 60);
                                     const userRoles = (session?.user as any)?.roles || [];
-                                    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+                                    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
                                     const canDelete = !p.isApproved && (hoursSinceCreation <= 24 || isManager);
 
                                     return (

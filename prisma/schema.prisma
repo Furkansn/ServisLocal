@@ -9,6 +9,7 @@ datasource db {
 // ─── ENUMS ───────────────────────────────────────────────
 
 enum Role {
+  SUPER_ADMIN
   COMPANY_ADMIN
   OPERATOR
   SERVICE_STAFF
@@ -114,14 +115,17 @@ enum AuditAction {
 // ─── MODELS ──────────────────────────────────────────────
 
 model Personnel {
-  id           String   @id @default(uuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  phone        String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String   @id @default(uuid())
+  name            String
+  email           String   @unique
+  passwordHash    String
+  phone           String?
+  isActive        Boolean  @default(true)
+  canAccessWeb    Boolean  @default(true)
+  canAccessMobile Boolean  @default(true)
+  permissions     Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   roles              PersonnelRole[]
   createdTickets     RepairTicket[]     @relation("CreatedBy")

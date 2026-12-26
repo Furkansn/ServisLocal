@@ -30,6 +30,7 @@ import {
     LedPriceItem,
     INITIAL_PRICE_LIST
 } from '@/lib/price-list-types';
+import { useModulePermission } from '@/hooks/useModulePermission';
 
 function splitIntoChunks<T>(array: T[], chunkCount: number): T[][] {
     if (!array || array.length === 0) return Array.from({ length: chunkCount }, () => []);
@@ -72,9 +73,8 @@ function isValidValue(val: any): boolean {
 }
 
 export default function PriceListPage() {
-    const { data: session, status } = useSession();
-    const userRoles = (session?.user as any)?.roles || [];
-    const isOperator = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const { status } = useSession();
+    const { canView: isOperator, isReadOnly: isPriceListReadOnly } = useModulePermission('price-list');
 
     // Data states
     const [isLoading, setIsLoading] = useState(true);

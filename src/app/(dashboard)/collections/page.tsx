@@ -20,6 +20,7 @@ import {
 import { AccountType } from '@prisma/client';
 import { formatCurrency, formatDateTime, formatDate, REQUEST_TYPE_LABELS } from '@/lib/constants';
 import { exportCollectionsToExcel } from '@/lib/exportCollectionsExcel';
+import { useModulePermission } from '@/hooks/useModulePermission';
 
 const MONTH_NAMES = [
     'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -30,10 +31,11 @@ export default function CollectionsPage() {
     const { data: session } = useSession();
     const currentUserId = (session?.user as any)?.id || '';
     const userRoles = (session?.user as any)?.roles || [];
-    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN');
+    const { isReadOnly: isCollectionsReadOnly } = useModulePermission('collections');
+    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
     const isOperator = userRoles.includes('OPERATOR');
     const isManager = isCompanyAdmin;
-    const isOperatorOnly = isOperator && !isCompanyAdmin;
+    const isOperatorOnly = (isOperator && !isCompanyAdmin) || isCollectionsReadOnly;
 
     const now = new Date();
     const [selectedYear, setSelectedYear] = useState(now.getFullYear());

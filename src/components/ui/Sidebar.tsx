@@ -4,29 +4,20 @@ import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { signOut, useSession } from 'next-auth/react';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import {
+    APP_MODULES,
+    ROLE_SHORT_LABELS,
+    canViewModule,
+    type PermissionsMap,
+} from '@/lib/permissions';
 
-const OPERATOR_LINKS = [
-    { href: '/', label: 'Dashboard', icon: '📊' },
-    { href: '/daily-planning', label: 'Günlük Planlama', icon: '📅' },
-    { href: '/tickets', label: 'Tamir Fişleri', icon: '🔧' },
-    { href: '/technician-operations', label: 'Teknisyen İşlemleri', icon: '🛠️' },
-    { href: '/collections', label: 'Tahsilat & Kasa', icon: '💰' },
-    { href: '/reports', label: 'Raporlar', icon: '📈' },
-    { href: '/tickets/new', label: 'Yeni Fiş', icon: '➕' },
-    { href: '/customers', label: 'Müşteri & Tamirci', icon: '👥' },
-    { href: '/ne-takilir', label: 'Ne Takılır?', icon: '💡' },
-    { href: '/price-list', label: 'Fiyat Listesi', icon: '💵' },
-    { href: '/tv-display', label: 'TV Ekranı', icon: '📺' },
-];
+interface SidebarProps {
+    mobileOpen?: boolean;
+    onCloseMobile?: () => void;
+}
 
-const SETTINGS_LINKS = [
-    { href: '/products', label: 'Ürünler & Stok', icon: '📦' },
-    { href: '/personnel', label: 'Personel', icon: '👤' },
-    { href: '/template-builder', label: 'Şablon Ayarları', icon: '⚙️' },
-];
-
-export default function Sidebar() {
+export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
     const pathname = usePathname();
     const { data: session } = useSession();
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -46,98 +37,151 @@ export default function Sidebar() {
         document.documentElement.style.setProperty('--sidebar-actual-width', next ? '72px' : '260px');
     };
 
+    const user = session?.user as any;
     const userName = session?.user?.name || 'Kullanıcı';
-    const userRoles = (session?.user as any)?.roles || [];
-
-    const roleLabels: Record<string, string> = {
-        COMPANY_ADMIN: 'Firma Admini',
-        OPERATOR: 'Operatör',
-        SERVICE_STAFF: 'Servis',
-        TECHNICIAN: 'Teknisyen',
+    const userRoles: string[] = Array.isArray(user?.roles) ? user.roles : [];
+    const permOpts = {
+        roles: userRoles,
+        permissions: (user?.permissions as PermissionsMap | null) || null,
+        canAccessWeb: user?.canAccessWeb,
+        canAccessMobile: user?.canAccessMobile,
     };
 
-    const roleDisplay = userRoles.map((r: string) => roleLabels[r] || r).join(', ');
-    const initials = userName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
+    const roleDisplay = userRoles.map((r: string) => ROLE_SHORT_LABELS[r] || r).join(', ');
+    const initials = userName
+        .split(' ')
+        .map((n: string) => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2);
 
-    const filteredLinks = OPERATOR_LINKS.filter((link) => {
-        if (link.href === '/reports') {
-            return userRoles.includes('COMPANY_ADMIN');
+    const mainLinks = APP_MODULES.filter(
+        (m) => m.section === 'main' && canViewModule(m.key, permOpts)
+    );
+    const settingsLinks = APP_MODULES.filter(
+        (m) => m.section === 'settings' && canViewModule(m.key, permOpts)
+    );
+    const mobileLinks = APP_MODULES.filter(
+        (m) => m.section === 'mobile' && canViewModule(m.key, permOpts)
+    );
+
+    const isLinkActive = (href: string) => {
+        if (href === '/') return pathname === '/';
+        if (href === '/customers') {
+            return pathname.startsWith('/customers') || pathname.startsWith('/repairers');
         }
-        return true;
-    });
+        return pathname.startsWith(href);
+    };
 
     return (
-        <aside className={`app-sidebar ${isCollapsed ? 'collapsed' : ''}`}>
-            {/* Logo */}
-            <div className="sidebar-logo">
-                <div className="sidebar-logo-icon">🔧</div>
-                <h1>ServisLocal</h1>
-                <button
-                    className="sidebar-toggle-btn"
-                    onClick={toggleCollapse}
-                    title={isCollapsed ? "Menüyü Genişlet" : "Menüyü Daralt"}
-                >
-                    {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-                </button>
-            </div>
+        <>
+            {mobileOpen && (
+                <div
+                    className="sidebar-mobile-overlay"
+                    onClick={onCloseMobile}
+                    aria-hidden="true"
+                />
+            )}
 
-            {/* Navigation */}
-            <nav className="sidebar-nav">
-                <div className="sidebar-section-label">Ana Menü</div>
-                {filteredLinks.map((link) => {
-                    const isActive = link.href === '/'
-                        ? pathname === '/'
-                        : link.href === '/customers'
-                            ? (pathname.startsWith('/customers') || pathname.startsWith('/repairers'))
-                            : pathname.startsWith(link.href);
-
-                    return (
-                        <Link
-                            key={link.href}
-                            href={link.href}
-                            title={isCollapsed ? link.label : undefined}
-                            className={`sidebar-link ${isActive ? 'active' : ''}`}
-                        >
-                            <span className="sidebar-link-icon">{link.icon}</span>
-                            <span className="sidebar-link-text">{link.label}</span>
-                        </Link>
-                    );
-                })}
-                
-                <div className="sidebar-section-label" style={{ marginTop: '16px' }}>Ayarlar</div>
-                {SETTINGS_LINKS.map((link) => {
-                    const isActive = pathname.startsWith(link.href);
-                    return (
-                        <Link
-                            key={link.href}
-                            href={link.href}
-                            title={isCollapsed ? link.label : undefined}
-                            className={`sidebar-link ${isActive ? 'active' : ''}`}
-                        >
-                            <span className="sidebar-link-icon">{link.icon}</span>
-                            <span className="sidebar-link-text">{link.label}</span>
-                        </Link>
-                    );
-                })}
-            </nav>
-
-            {/* User */}
-            <div className="sidebar-user">
-                <div className="sidebar-user-avatar">{initials}</div>
-                <div className="sidebar-user-info">
-                    <div className="sidebar-user-name">{userName}</div>
-                    <div className="sidebar-user-role">{roleDisplay}</div>
+            <aside className={`app-sidebar ${isCollapsed ? 'collapsed' : ''} ${mobileOpen ? 'open' : ''}`}>
+                {/* Logo */}
+                <div className="sidebar-logo">
+                    <div className="sidebar-logo-icon">🔧</div>
+                    <h1>ServisLocal</h1>
+                    <button
+                        className="sidebar-toggle-btn sidebar-desktop-only"
+                        onClick={toggleCollapse}
+                        title={isCollapsed ? 'Menüyü Genişlet' : 'Menüyü Daralt'}
+                    >
+                        {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+                    </button>
+                    <button
+                        className="sidebar-toggle-btn sidebar-mobile-only"
+                        onClick={onCloseMobile}
+                        title="Menüyü Kapat"
+                    >
+                        <X size={18} />
+                    </button>
                 </div>
-                <button
-                    className="btn btn-ghost btn-icon btn-sm"
-                    onClick={() => signOut({ callbackUrl: '/login' })}
-                    title="Çıkış Yap"
-                    style={{ fontSize: '16px' }}
-                >
-                    🚪
-                </button>
-            </div>
-        </aside>
+
+                {/* Navigation */}
+                <nav className="sidebar-nav">
+                    {mainLinks.length > 0 && (
+                        <>
+                            <div className="sidebar-section-label">Ana Menü</div>
+                            {mainLinks.map((link) => (
+                                <Link
+                                    key={link.key}
+                                    href={link.href}
+                                    onClick={onCloseMobile}
+                                    title={isCollapsed ? link.label : undefined}
+                                    className={`sidebar-link ${isLinkActive(link.href) ? 'active' : ''}`}
+                                >
+                                    <span className="sidebar-link-icon">{link.icon}</span>
+                                    <span className="sidebar-link-text">{link.label}</span>
+                                </Link>
+                            ))}
+                        </>
+                    )}
+
+                    {settingsLinks.length > 0 && (
+                        <>
+                            <div className="sidebar-section-label" style={{ marginTop: '16px' }}>
+                                Ayarlar
+                            </div>
+                            {settingsLinks.map((link) => (
+                                <Link
+                                    key={link.key}
+                                    href={link.href}
+                                    onClick={onCloseMobile}
+                                    title={isCollapsed ? link.label : undefined}
+                                    className={`sidebar-link ${isLinkActive(link.href) ? 'active' : ''}`}
+                                >
+                                    <span className="sidebar-link-icon">{link.icon}</span>
+                                    <span className="sidebar-link-text">{link.label}</span>
+                                </Link>
+                            ))}
+                        </>
+                    )}
+
+                    {mobileLinks.length > 0 && (
+                        <>
+                            <div className="sidebar-section-label" style={{ marginTop: '16px' }}>
+                                Mobil / Saha
+                            </div>
+                            {mobileLinks.map((link) => (
+                                <Link
+                                    key={link.key}
+                                    href={link.href}
+                                    onClick={onCloseMobile}
+                                    title={isCollapsed ? link.label : undefined}
+                                    className={`sidebar-link ${isLinkActive(link.href) ? 'active' : ''}`}
+                                >
+                                    <span className="sidebar-link-icon">{link.icon}</span>
+                                    <span className="sidebar-link-text">{link.label}</span>
+                                </Link>
+                            ))}
+                        </>
+                    )}
+                </nav>
+
+                {/* User */}
+                <div className="sidebar-user">
+                    <div className="sidebar-user-avatar">{initials}</div>
+                    <div className="sidebar-user-info">
+                        <div className="sidebar-user-name">{userName}</div>
+                        <div className="sidebar-user-role">{roleDisplay}</div>
+                    </div>
+                    <button
+                        className="btn btn-ghost btn-icon btn-sm"
+                        onClick={() => signOut({ callbackUrl: '/login' })}
+                        title="Çıkış Yap"
+                        style={{ fontSize: '16px' }}
+                    >
+                        🚪
+                    </button>
+                </div>
+            </aside>
+        </>
     );
 }
-

@@ -18,13 +18,13 @@ import {
 } from '@/lib/exportReportsExcel';
 import { STATUS_LABELS, STATUS_COLORS } from '@/lib/state-machine';
 import { REQUEST_TYPE_LABELS, formatDate, formatCurrency, getLocalDateString } from '@/lib/constants';
+import { useModulePermission } from '@/hooks/useModulePermission';
 
 type TabType = 'OPERATIONAL' | 'TECHNICIAN' | 'FINANCIAL' | 'INVENTORY';
 
 export default function ReportsPage() {
     const { data: session } = useSession();
-    const userRoles = (session?.user as any)?.roles || [];
-    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN');
+    const { canView: canViewReports, canEdit: canEditReports, isReadOnly: isReportsReadOnly } = useModulePermission('reports');
 
     const now = new Date();
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -150,13 +150,13 @@ export default function ReportsPage() {
         }
     };
 
-    if (session && !isCompanyAdmin) {
+    if (session && !canViewReports) {
         return (
             <div className="card" style={{ padding: 'var(--space-8)', textAlign: 'center', maxWidth: '560px', margin: '40px auto' }}>
                 <span style={{ fontSize: '48px', display: 'block', marginBottom: '16px' }}>🔒</span>
                 <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '8px' }}>Erişim Kısıtlı</h2>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6 }}>
-                    Yönetim ve Operasyon Raporları sayfası sadece <strong>Firma Admini</strong> yetkisine sahip kullanıcılar tarafından görüntülenebilir.
+                    Yönetim ve Operasyon Raporları sayfasını görüntüleme yetkiniz bulunmamaktadır.
                 </p>
             </div>
         );
@@ -170,28 +170,30 @@ export default function ReportsPage() {
                     <h1 className="page-title">Yönetim & Operasyon Raporları</h1>
                     <p className="page-subtitle">Aylık, periyodik ve detaylı kârlılık, teknisyen ve stok analizleri</p>
                 </div>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <button
-                        className="btn btn-secondary"
-                        onClick={handleExportCurrentTab}
-                        disabled={isExporting || isLoading}
-                        title="Şu an açık olan raporu indir"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                    >
-                        {isExporting ? <span className="spinner" style={{ width: '14px', height: '14px' }} /> : '📥'}
-                        Bu Raporu İndir (.xlsx)
-                    </button>
-                    <button
-                        className="btn btn-primary"
-                        onClick={handleExportCombined}
-                        disabled={isExporting || isLoading}
-                        title="Tüm raporları 4 sayfalı tek bir Excel dosyasında indir"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}
-                    >
-                        {isExporting ? <span className="spinner" style={{ width: '14px', height: '14px' }} /> : '📦'}
-                        Tüm Raporlar Paketi (.xlsx)
-                    </button>
-                </div>
+                {canEditReports && (
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <button
+                            className="btn btn-secondary"
+                            onClick={handleExportCurrentTab}
+                            disabled={isExporting || isLoading}
+                            title="Şu an açık olan raporu indir"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                        >
+                            {isExporting ? <span className="spinner" style={{ width: '14px', height: '14px' }} /> : '📥'}
+                            Bu Raporu İndir (.xlsx)
+                        </button>
+                        <button
+                            className="btn btn-primary"
+                            onClick={handleExportCombined}
+                            disabled={isExporting || isLoading}
+                            title="Tüm raporları 4 sayfalı tek bir Excel dosyasında indir"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}
+                        >
+                            {isExporting ? <span className="spinner" style={{ width: '14px', height: '14px' }} /> : '📦'}
+                            Tüm Raporlar Paketi (.xlsx)
+                        </button>
+                    </div>
+                )}
             </div>
 
             {/* Filter Toolbar: Presets + Custom Date Pickers */}

@@ -246,7 +246,7 @@ export async function changeTicketStatus(ticketId: string, newStatus: TicketStat
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
 
     const ticket = await prisma.repairTicket.findUnique({ where: { id: ticketId } });
     if (!ticket) throw new Error('Fiş bulunamadı');
@@ -305,7 +305,7 @@ export async function updateTicket(ticketId: string, data: Record<string, any>) 
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
 
     const existing = await prisma.repairTicket.findUnique({ where: { id: ticketId } });
     if (!existing) throw new Error('Fiş bulunamadı');
@@ -385,7 +385,7 @@ export async function addOperationToRepairItems(ticketId: string, operationId: s
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
 
     const ticket = await prisma.repairTicket.findUnique({
         where: { id: ticketId },
@@ -445,7 +445,7 @@ export async function removeOperationFromRepairItems(ticketId: string, operation
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
 
     const ticket = await prisma.repairTicket.findUnique({
         where: { id: ticketId },
@@ -562,7 +562,7 @@ export async function updateTicketNotes(ticketId: string, notes: string) {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
 
     const ticket = await prisma.repairTicket.findUnique({ where: { id: ticketId } });
     if (!ticket) throw new Error('Fiş bulunamadı');

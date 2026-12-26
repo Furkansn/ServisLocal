@@ -20,7 +20,7 @@ export async function addOperation(data: {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
 
     const ticket = await prisma.repairTicket.findUnique({ where: { id: data.ticketId } });
     if (!ticket) throw new Error('Fiş bulunamadı');
@@ -244,7 +244,7 @@ export async function updateOperation(data: {
     if (!existingOp) throw new Error('İşlem bulunamadı');
 
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
     if ((existingOp.ticket.status === TicketStatus.TAMAMLANDI || existingOp.ticket.status === TicketStatus.IPTAL) && !isManager) {
         throw new Error('Tamamlanan veya iptal edilen fişin işlemleri teknisyenler tarafından düzenlenemez');
     }
@@ -391,7 +391,7 @@ export async function deleteOperation(operationId: string) {
     if (!existingOp) throw new Error('İşlem bulunamadı');
 
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
     if ((existingOp.ticket.status === TicketStatus.TAMAMLANDI || existingOp.ticket.status === TicketStatus.IPTAL) && !isManager) {
         throw new Error('Tamamlanan veya iptal edilen fişin işlemleri teknisyenler tarafından silinemez');
     }
@@ -482,7 +482,7 @@ export async function getTechnicianOperationsList(filter?: TechnicianOperationsF
     if (!session?.user?.id) throw new Error('Yetkisiz işlem: Lütfen giriş yapınız');
 
     const userRoles = (session.user as any)?.roles || [];
-    const isAuthorized = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const isAuthorized = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
     if (!isAuthorized) {
         throw new Error('Bu sayfaya erişim yetkiniz bulunmamaktadır.');
     }

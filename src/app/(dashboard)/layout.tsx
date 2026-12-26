@@ -1,6 +1,5 @@
 import { SessionProvider } from 'next-auth/react';
-import Sidebar from '@/components/ui/Sidebar';
-import Navbar from '@/components/ui/Navbar';
+import DashboardShell from '@/components/ui/DashboardShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,15 +10,7 @@ export default function DashboardLayout({
 }) {
     return (
         <SessionProvider>
-            <div className="app-layout">
-                <Sidebar />
-                <main className="app-main">
-                    <Navbar />
-                    <div className="app-content">
-                        {children}
-                    </div>
-                </main>
-            </div>
+            <DashboardShell>{children}</DashboardShell>
         </SessionProvider>
     );
 }

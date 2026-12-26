@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import { getModelCompatibilitySummary, searchTVModels as searchTVModelsCore } from './compatibility';
 import { PriceListData, INITIAL_PRICE_LIST } from '@/lib/price-list-types';
 import { setCachedUsdRate } from '@/lib/currency';
+import { requireModuleEdit } from '@/lib/server-permissions';
 
 const STORAGE_PATH = path.join(process.cwd(), 'src/lib/price-list-data.json');
 const TEMPLATE_KEY = 'price_list_v1';
@@ -42,13 +43,10 @@ export async function getPriceListData(): Promise<PriceListData> {
 
 // ─── Save Price List Data ──────────────────────────────────────
 export async function savePriceListData(data: PriceListData): Promise<{ success: boolean; error?: string }> {
-    const session = await auth();
-    if (!session?.user?.id) {
-        return { success: false, error: 'Oturum açmanız gerekiyor.' };
-    }
-    const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('OPERATOR') && !userRoles.includes('COMPANY_ADMIN')) {
-        return { success: false, error: 'Bu işlem için yetkiniz yok (Sadece Admin / Operatör).' };
+    try {
+        await requireModuleEdit('price-list');
+    } catch (err: any) {
+        return { success: false, error: err?.message || 'Bu işlem için yetkiniz yok.' };
     }
 
     // 1. Save to JSON file as immediate sync (local development only)

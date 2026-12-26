@@ -37,12 +37,12 @@ import {
     Package,
 } from 'lucide-react';
 
+import { useModulePermission } from '@/hooks/useModulePermission';
+
 type OperationRecord = Awaited<ReturnType<typeof getTechnicianOperationsList>>[0];
 
 export default function TechnicianOperationsPage() {
-    const { data: session } = useSession();
-    const userRoles = (session?.user as any)?.roles || [];
-    const isAuthorized = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
+    const { canView: isAuthorized } = useModulePermission('technician-operations');
 
     const [operations, setOperations] = useState<OperationRecord[]>([]);
     const [technicians, setTechnicians] = useState<any[]>([]);

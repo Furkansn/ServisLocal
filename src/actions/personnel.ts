@@ -1,11 +1,19 @@
 'use server';
 
 import prisma from '@/lib/prisma';
-import { auth } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
 import { Role } from '@prisma/client';
+import { revalidatePath } from 'next/cache';
+import {
+    isSuperAdminRole,
+    normalizePermissionsMap,
+    type PermissionLevel,
+} from '@/lib/permissions';
+import { requireModuleEdit, requireModuleView } from '@/lib/server-permissions';
 
 export async function getPersonnel() {
+    await requireModuleView('personnel');
+
     return prisma.personnel.findMany({
         select: {
             id: true,
@@ -13,6 +21,9 @@ export async function getPersonnel() {
             email: true,
             phone: true,
             isActive: true,
+            canAccessWeb: true,
+            canAccessMobile: true,
+            permissions: true,
             createdAt: true,
             roles: true,
         },
@@ -36,65 +47,76 @@ export async function createPersonnel(data: {
     password: string;
     phone?: string;
     roles: string[];
+    canAccessWeb?: boolean;
+    canAccessMobile?: boolean;
+    permissions?: Record<string, PermissionLevel> | null;
 }) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
+    const ctx = await requireModuleEdit('personnel');
 
-    const userRoles = (session.user as any)?.roles || [];
-    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN');
-    const isOperator = userRoles.includes('OPERATOR') || isCompanyAdmin;
-    if (!isOperator) throw new Error('Personel ekleme yetkiniz bulunmamaktadır.');
-
-    if (data.roles.includes('COMPANY_ADMIN') && !isCompanyAdmin) {
-        throw new Error('Firma Admini rolü atama yetkiniz bulunmamaktadır.');
+    if (data.roles.includes('SUPER_ADMIN') && !ctx.isSuperAdmin) {
+        throw new Error('Süper Admin rolü sadece Süper Admin tarafından atanabilir.');
     }
 
-    const existing = await prisma.personnel.findUnique({ where: { email: data.email } });
-    if (existing) throw new Error('Bu e-posta adresi zaten kullanılıyor');
+    if (data.roles.includes('COMPANY_ADMIN') && !ctx.isSuperAdmin) {
+        throw new Error('Firma Admini rolü sadece Süper Admin tarafından atanabilir.');
+    }
+
+    const emailNormalized = data.email.trim().toLowerCase();
+    const existing = await prisma.personnel.findFirst({
+        where: { email: { equals: emailNormalized, mode: 'insensitive' } },
+    });
+    if (existing) throw new Error('Bu e-posta adresi zaten kullanılıyor.');
 
     const passwordHash = await bcrypt.hash(data.password, 12);
+    const targetIsSuperAdmin = isSuperAdminRole(data.roles);
+    const canAccessWeb = targetIsSuperAdmin ? true : data.canAccessWeb !== false;
+    const canAccessMobile = targetIsSuperAdmin ? true : data.canAccessMobile !== false;
+    const normalizedPermissions =
+        !targetIsSuperAdmin && data.permissions
+            ? normalizePermissionsMap(data.permissions)
+            : null;
 
-    return prisma.personnel.create({
+    const created = await prisma.personnel.create({
         data: {
-            name: data.name,
-            email: data.email,
+            name: data.name.trim(),
+            email: emailNormalized,
             passwordHash,
-            phone: data.phone || null,
+            phone: data.phone?.trim() || null,
+            canAccessWeb,
+            canAccessMobile,
+            permissions: normalizedPermissions as any,
             roles: {
                 create: data.roles.map((role) => ({ role: role as Role })),
             },
         },
         include: { roles: true },
     });
+
+    revalidatePath('/personnel');
+    return created;
 }
 
 export async function updatePersonnelRoles(personnelId: string, roles: string[]) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
-
-    const userRoles = (session.user as any)?.roles || [];
-    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN');
-    const isOperator = userRoles.includes('OPERATOR') || isCompanyAdmin;
-    if (!isOperator) throw new Error('Yetkisiz işlem');
+    const ctx = await requireModuleEdit('personnel');
 
     const target = await prisma.personnel.findUnique({
         where: { id: personnelId },
         include: { roles: true },
     });
-    if (!target) throw new Error('Personel bulunamadı');
+    if (!target) throw new Error('Personel bulunamadı.');
 
-    const targetIsCompanyAdmin = target.roles.some((r) => r.role === 'COMPANY_ADMIN');
-    if (targetIsCompanyAdmin && !isCompanyAdmin) {
-        throw new Error('Firma Admini hesapları üzerinde sadece Firma Admini işlem yapabilir.');
+    const targetRoles = target.roles.map((r) => r.role as string);
+    if (targetRoles.includes('SUPER_ADMIN') && !ctx.isSuperAdmin) {
+        throw new Error('Süper Admin hesapları üzerinde sadece Süper Admin işlem yapabilir.');
+    }
+    if (targetRoles.includes('COMPANY_ADMIN') && !ctx.isSuperAdmin) {
+        throw new Error('Firma Admini hesapları üzerinde sadece Süper Admin işlem yapabilir.');
+    }
+    if ((roles.includes('SUPER_ADMIN') || roles.includes('COMPANY_ADMIN')) && !ctx.isSuperAdmin) {
+        throw new Error('Süper Admin veya Firma Admini rolü sadece Süper Admin tarafından atanabilir.');
     }
 
-    if (roles.includes('COMPANY_ADMIN') && !isCompanyAdmin) {
-        throw new Error('Firma Admini rolü atama yetkiniz bulunmamaktadır.');
-    }
-
-    // Delete existing roles and create new ones
     await prisma.personnelRole.deleteMany({ where: { personnelId } });
-
     await prisma.personnelRole.createMany({
         data: roles.map((role) => ({
             personnelId,
@@ -102,6 +124,7 @@ export async function updatePersonnelRoles(personnelId: string, roles: string[])
         })),
     });
 
+    revalidatePath('/personnel');
     return prisma.personnel.findUnique({
         where: { id: personnelId },
         include: { roles: true },
@@ -117,71 +140,96 @@ export async function updatePersonnel(
         password?: string;
         isActive: boolean;
         roles: string[];
+        canAccessWeb?: boolean;
+        canAccessMobile?: boolean;
+        permissions?: Record<string, PermissionLevel> | null;
     }
 ) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
-
-    const userRoles = (session.user as any)?.roles || [];
-    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN');
-    const isOperator = userRoles.includes('OPERATOR') || isCompanyAdmin;
-    if (!isOperator) throw new Error('Yetkisiz işlem');
+    const ctx = await requireModuleEdit('personnel');
 
     const target = await prisma.personnel.findUnique({
         where: { id },
         include: { roles: true },
     });
-    if (!target) throw new Error('Personel bulunamadı');
+    if (!target) throw new Error('Personel bulunamadı.');
 
-    const targetIsCompanyAdmin = target.roles.some((r) => r.role === 'COMPANY_ADMIN');
-    if (targetIsCompanyAdmin && !isCompanyAdmin) {
-        throw new Error('Firma Admini hesapları üzerinde sadece Firma Admini işlem yapabilir.');
+    const targetRoles = target.roles.map((r) => r.role as string);
+    const targetIsSuperAdmin = targetRoles.includes('SUPER_ADMIN');
+    const targetIsCompanyAdmin = targetRoles.includes('COMPANY_ADMIN');
+
+    if (targetIsSuperAdmin && !ctx.isSuperAdmin) {
+        throw new Error('Süper Admin hesapları üzerinde sadece Süper Admin işlem yapabilir.');
     }
 
-    if (data.roles.includes('COMPANY_ADMIN') && !isCompanyAdmin) {
-        throw new Error('Firma Admini rolü atama yetkiniz bulunmamaktadır.');
+    if (targetIsCompanyAdmin && !ctx.isSuperAdmin && ctx.userId !== id) {
+        throw new Error('Diğer Firma Admini hesapları üzerinde sadece Süper Admin değişiklik yapabilir.');
     }
 
-    const existing = await prisma.personnel.findUnique({ where: { email: data.email } });
-    if (existing && existing.id !== id) throw new Error('Bu e-posta adresi başka bir personel tarafından kullanılıyor');
+    if (data.roles.includes('SUPER_ADMIN') && !ctx.isSuperAdmin) {
+        throw new Error('Süper Admin rolü sadece Süper Admin tarafından atanabilir.');
+    }
 
+    if (data.roles.includes('COMPANY_ADMIN') && !ctx.isSuperAdmin && !targetIsCompanyAdmin) {
+        throw new Error('Firma Admini rolü sadece Süper Admin tarafından atanabilir.');
+    }
+
+    // Prevent Super Admin from removing their own SUPER_ADMIN role or deactivating themselves
+    if (ctx.userId === id && targetIsSuperAdmin) {
+        if (!data.roles.includes('SUPER_ADMIN')) {
+            throw new Error('Kendi hesabınızdan Süper Admin yetkisini kaldıramazsınız.');
+        }
+        if (!data.isActive) {
+            throw new Error('Kendi hesabınızı pasife alamazsınız.');
+        }
+    }
+
+    const emailNormalized = data.email.trim().toLowerCase();
+    const existing = await prisma.personnel.findFirst({
+        where: { email: { equals: emailNormalized, mode: 'insensitive' } },
+    });
+    if (existing && existing.id !== id) {
+        throw new Error('Bu e-posta adresi başka bir personel tarafından kullanılıyor.');
+    }
+
+    const nextIsSuperAdmin = isSuperAdminRole(data.roles);
     const updateData: any = {
-        name: data.name,
-        email: data.email,
-        phone: data.phone || null,
+        name: data.name.trim(),
+        email: emailNormalized,
+        phone: data.phone?.trim() || null,
         isActive: data.isActive,
+        canAccessWeb: nextIsSuperAdmin ? true : data.canAccessWeb !== false,
+        canAccessMobile: nextIsSuperAdmin ? true : data.canAccessMobile !== false,
+        permissions: nextIsSuperAdmin
+            ? null
+            : data.permissions
+                ? normalizePermissionsMap(data.permissions)
+                : null,
     };
 
     if (data.password && data.password.trim() !== '') {
         updateData.passwordHash = await bcrypt.hash(data.password, 12);
     }
 
-    // Delete existing roles and recreate them
     await prisma.personnelRole.deleteMany({ where: { personnelId: id } });
 
     updateData.roles = {
         create: data.roles.map((role) => ({ role: role as Role })),
     };
 
-    return prisma.personnel.update({
+    const updated = await prisma.personnel.update({
         where: { id },
         data: updateData,
         include: { roles: true },
     });
+
+    revalidatePath('/personnel');
+    return updated;
 }
 
 export async function deletePersonnel(id: string) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
+    const ctx = await requireModuleEdit('personnel');
 
-    const userRoles = (session.user as any)?.roles || [];
-    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN');
-    const isOperator = userRoles.includes('OPERATOR') || isCompanyAdmin;
-    if (!isOperator) {
-        throw new Error('Personel silme işlemi için Operatör veya Firma Admini yetkisi gereklidir.');
-    }
-
-    if (session.user.id === id) {
+    if (ctx.userId === id) {
         throw new Error('Kendi hesabınızı silemezsiniz.');
     }
 
@@ -194,9 +242,13 @@ export async function deletePersonnel(id: string) {
         throw new Error('Silinmek istenen personel bulunamadı.');
     }
 
-    const targetIsCompanyAdmin = target.roles.some((r) => r.role === 'COMPANY_ADMIN');
-    if (targetIsCompanyAdmin && !isCompanyAdmin) {
-        throw new Error('Firma Admini hesapları üzerinde sadece Firma Admini işlem yapabilir.');
+    const targetRoles = target.roles.map((r) => r.role as string);
+    if (targetRoles.includes('SUPER_ADMIN') && !ctx.isSuperAdmin) {
+        throw new Error('Süper Admin hesapları üzerinde sadece Süper Admin işlem yapabilir.');
+    }
+
+    if (targetRoles.includes('COMPANY_ADMIN') && !ctx.isSuperAdmin) {
+        throw new Error('Firma Admini hesapları üzerinde sadece Süper Admin işlem yapabilir.');
     }
 
     // Check all related records across the system
@@ -252,16 +304,15 @@ export async function deletePersonnel(id: string) {
         auditLogs;
 
     if (totalActivity === 0) {
-        // No related records, safe to delete completely
         await prisma.personnelRole.deleteMany({ where: { personnelId: id } });
         await prisma.personnel.delete({ where: { id } });
+        revalidatePath('/personnel');
         return {
             deleted: true,
             deactivated: false,
             message: `"${target.name}" adlı personel sistemden tamamen silindi.`,
         };
     } else {
-        // Unassign from active pending assignments
         await prisma.repairTicket.updateMany({
             where: { assignedTechnicianId: id, status: { notIn: ['TAMAMLANDI', 'IPTAL', 'IADE'] } },
             data: { assignedTechnicianId: null },
@@ -272,18 +323,16 @@ export async function deletePersonnel(id: string) {
             data: { assignedPersonnelId: null, status: 'PLANNED' },
         });
 
-        // Deactivate account
         await prisma.personnel.update({
             where: { id },
-            data: {
-                isActive: false,
-            },
+            data: { isActive: false },
         });
 
+        revalidatePath('/personnel');
         return {
             deleted: false,
             deactivated: true,
-            message: `"${target.name}" adlı personelin geçmişe ait ${totalActivity} adet işlem/kasa kaydı bulunduğu için sistem ve muhasebe geçmişinin korunması adına HESAP PASİFE ALINDI ve tüm sisteme giriş yetkileri sonlandırıldı.`,
+            message: `"${target.name}" adlı personelin geçmişe ait ${totalActivity} adet işlem/kasa kaydı bulunduğu için HESAP PASİFE ALINDI ve tüm sisteme giriş yetkileri sonlandırıldı.`,
         };
     }
 }

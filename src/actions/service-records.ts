@@ -267,7 +267,7 @@ export async function getMyWorkOrders() {
     const targetDate = new Date(`${todayStr}T00:00:00.000Z`);
 
     const userRoles = (session.user as any)?.roles || [];
-    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN');
+    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
     const isOperator = userRoles.includes('OPERATOR');
 
     let records = await prisma.serviceRecord.findMany({

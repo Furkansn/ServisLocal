@@ -1357,10 +1357,69 @@ select.select {
   transition: width var(--transition-slow);
 }
 
+/* ─── Mobile Drawer & Navbar Helpers ───────────────────── */
+.mobile-menu-trigger,
+.sidebar-mobile-only {
+  display: none;
+}
+
+.sidebar-mobile-overlay {
+  display: none;
+}
+
+.perm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.personnel-mobile-cards {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .perm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ─── Mobile (PWA) Responsive ───────────────────────────── */
 @media (max-width: 768px) {
+  .mobile-menu-trigger,
+  .sidebar-mobile-only {
+    display: inline-flex;
+  }
+
+  .sidebar-desktop-only {
+    display: none !important;
+  }
+
+  .sidebar-mobile-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+    z-index: 95;
+    animation: fadeIn 180ms ease;
+  }
+
   .app-sidebar {
+    width: 270px !important;
     transform: translateX(-100%);
+    z-index: 120;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  }
+
+  .app-sidebar.collapsed {
+    width: 270px !important;
+  }
+
+  .app-sidebar.collapsed .sidebar-logo h1,
+  .app-sidebar.collapsed .sidebar-section-label,
+  .app-sidebar.collapsed .sidebar-link-text,
+  .app-sidebar.collapsed .sidebar-user-info {
+    display: block !important;
   }
 
   .app-sidebar.open {
@@ -1368,11 +1427,31 @@ select.select {
   }
 
   .app-main {
-    margin-left: 0;
+    margin-left: 0 !important;
+  }
+
+  .app-navbar {
+    display: flex !important;
+    padding: 0 var(--space-3);
+    gap: 8px;
   }
 
   .app-content {
-    padding: var(--space-4);
+    padding: var(--space-3);
+  }
+
+  .perm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .personnel-desktop-table {
+    display: none !important;
+  }
+
+  .personnel-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .form-row {
@@ -1460,6 +1539,10 @@ select.select {
   .page-title {
     font-size: var(--font-size-xl);
   }
+
+  .navbar-quick-label {
+    display: none;
+  }
 }
 
 /* ─── Mobile Top Bar (for PWA) ──────────────────────────── */
@@ -1479,10 +1562,6 @@ select.select {
 @media (max-width: 768px) {
   .mobile-topbar {
     display: flex;
-  }
-
-  .app-navbar {
-    display: none;
   }
 }
 

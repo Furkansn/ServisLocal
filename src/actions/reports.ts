@@ -1,8 +1,8 @@
 'use server';
 
 import prisma from '@/lib/prisma';
-import { auth } from '@/lib/auth';
 import { TicketStatus } from '@prisma/client';
+import { requireModuleView } from '@/lib/server-permissions';
 
 export interface ReportFilter {
     startDate?: string;
@@ -10,13 +10,8 @@ export interface ReportFilter {
 }
 
 async function checkCompanyAdmin() {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
-    const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('COMPANY_ADMIN')) {
-        throw new Error('Raporlar sayfası sadece Firma Admini tarafından görüntülenebilir.');
-    }
-    return session;
+    const ctx = await requireModuleView('reports');
+    return ctx.session;
 }
 
 // ─── 1. Operational & Jobs Report ────────────────────────

@@ -1,15 +1,35 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { signIn } from 'next-auth/react';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { signIn, signOut } from 'next-auth/react';
 
-export default function LoginPage() {
+const ERROR_MESSAGES: Record<string, string> = {
+    NO_WEB_ACCESS: 'Bu hesabın masaüstü / web erişimi kapalıdır. Lütfen mobil cihazdan giriş yapın veya yöneticinize başvurun.',
+    NO_MOBILE_ACCESS: 'Bu hesabın mobil cihaz erişimi kapalıdır. Lütfen bilgisayardan giriş yapın veya yöneticinize başvurun.',
+    NO_ACCESS: 'Bu hesap için aktif bir sayfa veya platform erişim yetkisi tanımlı değil. Yöneticinizle iletişime geçin.',
+    INACTIVE_ACCOUNT: 'Hesabınız pasife alınmıştır. Sisteme giriş yapamazsınız.',
+    CredentialsSignin: 'E-posta veya şifre hatalı.',
+};
+
+function LoginForm() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const urlError = searchParams.get('error');
+
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        if (urlError) {
+            setError(ERROR_MESSAGES[urlError] || 'Erişim engellendi. Lütfen tekrar giriş yapın.');
+            if (['NO_WEB_ACCESS', 'NO_MOBILE_ACCESS', 'NO_ACCESS', 'INACTIVE_ACCOUNT'].includes(urlError)) {
+                signOut({ redirect: false }).catch(() => {});
+            }
+        }
+    }, [urlError]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -24,7 +44,8 @@ export default function LoginPage() {
             });
 
             if (result?.error) {
-                setError('E-posta veya şifre hatalı');
+                const code = (result as any)?.code || result.error;
+                setError(ERROR_MESSAGES[code] || 'E-posta veya şifre hatalı.');
             } else {
                 router.push('/');
                 router.refresh();
@@ -123,6 +144,7 @@ export default function LoginPage() {
                                 borderRadius: 'var(--radius-md)',
                                 fontSize: 'var(--font-size-sm)',
                                 marginBottom: 'var(--space-4)',
+                                lineHeight: 1.45,
                             }}>
                                 {error}
                             </div>
@@ -147,5 +169,13 @@ export default function LoginPage() {
                 </div>
             </div>
         </div>
+    );
+}
+
+export default function LoginPage() {
+    return (
+        <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg-primary)' }} />}>
+            <LoginForm />
+        </Suspense>
     );
 }
