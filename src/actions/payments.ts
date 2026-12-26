@@ -17,7 +17,7 @@ export async function addPayment(data: {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
 
     if (data.amount <= 0) throw new Error('Tutar 0\'dan büyük olmalı');
 
@@ -78,7 +78,7 @@ export async function closeTicket(ticketId: string) {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
 
     const ticket = await prisma.repairTicket.findUnique({ where: { id: ticketId } });
     if (!ticket) throw new Error('Fiş bulunamadı');
@@ -123,7 +123,7 @@ export async function closeWithoutPayment(ticketId: string, notes?: string) {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
 
     const ticket = await prisma.repairTicket.findUnique({ where: { id: ticketId } });
     if (!ticket) throw new Error('Fiş bulunamadı');
@@ -184,7 +184,7 @@ export async function deletePayment(paymentId: string) {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
 
     const payment = await prisma.payment.findUnique({
         where: { id: paymentId },

@@ -45,7 +45,7 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
 
     const hasService = userRoles.includes('SERVICE_STAFF');
     const hasTechnician = userRoles.includes('TECHNICIAN');
-    const hasOperator = userRoles.includes('OPERATOR');
+    const hasOperator = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
 
     return (
         <header className="mobile-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px' }}>

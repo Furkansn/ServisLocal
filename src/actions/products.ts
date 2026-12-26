@@ -124,7 +124,7 @@ export async function addAccessoryToTicket(data: {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
 
     const ticket = await prisma.repairTicket.findUnique({ where: { id: data.ticketId } });
     if (!ticket) throw new Error('Fiş bulunamadı');
@@ -215,7 +215,7 @@ export async function removeAccessoryFromTicket(accessoryId: string) {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
     const isStaff = userRoles.includes('SERVICE_STAFF');
 
     if (!isManager && !isStaff) {

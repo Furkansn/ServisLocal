@@ -47,8 +47,8 @@ export async function savePriceListData(data: PriceListData): Promise<{ success:
         return { success: false, error: 'Oturum açmanız gerekiyor.' };
     }
     const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('OPERATOR')) {
-        return { success: false, error: 'Bu işlem için yetkiniz yok (Sadece Operatör / Servis Müdürü).' };
+    if (!userRoles.includes('OPERATOR') && !userRoles.includes('COMPANY_ADMIN')) {
+        return { success: false, error: 'Bu işlem için yetkiniz yok (Sadece Admin / Operatör).' };
     }
 
     // 1. Save to JSON file as immediate sync (local development only)

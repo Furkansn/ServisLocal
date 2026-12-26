@@ -74,7 +74,7 @@ function isValidValue(val: any): boolean {
 export default function PriceListPage() {
     const { data: session, status } = useSession();
     const userRoles = (session?.user as any)?.roles || [];
-    const isOperator = userRoles.includes('OPERATOR');
+    const isOperator = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
 
     // Data states
     const [isLoading, setIsLoading] = useState(true);

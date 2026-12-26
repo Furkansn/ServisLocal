@@ -271,7 +271,7 @@ export async function clearAllCompatibilityRecords() {
     const session = await auth();
     if (!session?.user?.id) throw new Error('Yetkisiz işlem');
     const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('OPERATOR')) throw new Error('Bu işlem için Servis Müdürü yetkisi gereklidir.');
+    if (!userRoles.includes('OPERATOR') && !userRoles.includes('COMPANY_ADMIN')) throw new Error('Bu işlem için Admin veya Operatör yetkisi gereklidir.');
 
     const model = getModel();
     if (!model) throw new Error('Model bulunamadı');

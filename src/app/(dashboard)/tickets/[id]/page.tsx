@@ -371,7 +371,7 @@ export default function TicketDetailPage() {
     }
 
     const userRoles = (session?.user as any)?.roles || [];
-    const isManager = userRoles.includes('OPERATOR');
+    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
     const isClosed = ticket.status === TicketStatus.TAMAMLANDI;
     const readOnly = isReadOnly(ticket.status) || (isClosed && !isManager);
     const nextStatuses = isClosed && !isManager ? [] : getNextStatuses(ticket.status);
@@ -1202,7 +1202,7 @@ export default function TicketDetailPage() {
                                 {ticket.payments.map((p) => {
                                     const hoursSinceCreation = (new Date().getTime() - new Date(p.createdAt).getTime()) / (1000 * 60 * 60);
                                     const userRoles = (session?.user as any)?.roles || [];
-                                    const isManager = userRoles.includes('OPERATOR');
+                                    const isManager = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN');
                                     const canDelete = !p.isApproved && (hoursSinceCreation <= 24 || isManager);
 
                                     return (
