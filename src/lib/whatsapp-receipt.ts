@@ -12,26 +12,51 @@ export function formatWhatsAppPhone(phone?: string): string {
     return digits;
 }
 
+function toTurkishTitleCase(text: string): string {
+    return text
+        .trim()
+        .split(/\s+/)
+        .map((word) => {
+            if (!word) return '';
+            const first = word.charAt(0).toLocaleUpperCase('tr-TR');
+            const rest = word.slice(1).toLocaleLowerCase('tr-TR');
+            return first + rest;
+        })
+        .join(' ');
+}
+
+function getFormattedCustomerName(ticket: any): string {
+    const raw = ticket?.customer?.name || ticket?.repairer?.name;
+    if (!raw || typeof raw !== 'string' || !raw.trim()) return 'Değerli Müşterimiz';
+    return toTurkishTitleCase(raw);
+}
+
+function buildWhatsAppUrl(phone: string, message: string): string {
+    const encoded = encodeURIComponent(message);
+    return phone
+        ? `https://api.whatsapp.com/send?phone=${phone}&text=${encoded}`
+        : `https://api.whatsapp.com/send?text=${encoded}`;
+}
+
 export function generateWhatsAppMessage(ticket: any): string {
-    const customerName = ticket?.customer?.name || ticket?.repairer?.name || 'Değerli Müşterimiz';
+    const customerName = getFormattedCustomerName(ticket);
     const brand = ticket?.brand?.name || '';
     const model = ticket?.model || '';
     const device = [brand, model].filter(Boolean).join(' ');
     const ticketNo = ticket?.ticketNo || '';
-    const totalAmount = ticket?.currency === 'USD'
-        ? `$ ${Number(ticket?.totalAmount || 0).toLocaleString('tr-TR')}`
-        : `${Number(ticket?.totalAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺`;
+    const totalAmount = formatTicketMoney(Number(ticket?.totalAmount || 0), ticket?.currency);
 
     let msg = `*ZERO ELEKTRONİK TV TAMİR SERVİSİ*\n`;
-    msg += `📄 *Cihaz Servis & Teslim Fişi*\n\n`;
-    msg += `*Sayın:* ${customerName}\n`;
-    msg += `*Fiş No:* ${ticketNo}\n`;
-    if (device) msg += `*Cihaz:* ${device}\n`;
-    msg += `*Toplam Tutar:* ${totalAmount}\n`;
+    msg += `------------------------\n`;
+    msg += `*CİHAZ SERVİS VE TESLİM FİŞİ*\n\n`;
+    msg += `Sayın *${customerName}*,\n\n`;
+    if (ticketNo) msg += `- *Fiş No:* ${ticketNo}\n`;
+    if (device) msg += `- *Cihaz:* ${device}\n`;
+    msg += `- *Toplam Tutar:* ${totalAmount}\n`;
     if (ticket?.deviceCondition) {
-        msg += `*Cihaz Durumu / Hasar:* ${ticket.deviceCondition}\n`;
+        msg += `- *Cihaz Durumu:* ${ticket.deviceCondition}\n`;
     }
-    msg += `\nServis fişiniz (PDF) ekte yer almaktadır. İyi günler dileriz.`;
+    msg += `\nServis fişiniz (PDF) ekte yer almaktadır.\n\n_İyi günler dileriz._`;
     return msg;
 }
 
@@ -93,11 +118,11 @@ function formatTicketMoney(amount: number, currency?: string): string {
     if (currency === 'USD') {
         return `$ ${amount.toLocaleString('tr-TR')}`;
     }
-    return `${amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺`;
+    return `${amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`;
 }
 
 export function buildWhatsAppTemplateMessage(ticket: any, templateKey: WhatsAppTemplateKey): string {
-    const customerName = ticket?.customer?.name || ticket?.repairer?.name || 'Değerli Müşterimiz';
+    const customerName = getFormattedCustomerName(ticket);
     const brand = ticket?.brand?.name || '';
     const model = ticket?.model || '';
     const device = [brand, model].filter(Boolean).join(' ') || 'TV cihazınız';
@@ -107,61 +132,74 @@ export function buildWhatsAppTemplateMessage(ticket: any, templateKey: WhatsAppT
     const remaining = Math.max(0, total - paid);
     const currency = ticket?.currency;
 
-    const header = `*ZERO ELEKTRONİK TV TAMİR SERVİSİ*\n`;
-    const refLine = ticketNo ? `*Fiş No:* ${ticketNo}\n*Cihaz:* ${device}\n\n` : `*Cihaz:* ${device}\n\n`;
+    const header = `*ZERO ELEKTRONİK TV TAMİR SERVİSİ*\n------------------------\n`;
+    const infoLines = [
+        ticketNo ? `- *Fiş No:* ${ticketNo}` : null,
+        `- *Cihaz:* ${device}`,
+    ].filter(Boolean).join('\n');
 
     switch (templateKey) {
         case 'READY': {
-            let msg = `${header}✅ *Cihazınız Teslime Hazır*\n\n`;
-            msg += `Sayın *${customerName}*,\n${refLine}`;
-            msg += `Cihazınızın tamir ve kontrol işlemleri başarıyla tamamlanmıştır, teslime hazırdır.\n`;
+            let msg = `${header}*CİHAZINIZ TESLİME HAZIR*\n\n`;
+            msg += `Sayın *${customerName}*,\n\n`;
+            msg += `${infoLines}\n`;
             if (remaining > 0) {
-                msg += `\n*Ödenecek Tutar:* ${formatTicketMoney(remaining, currency)}\n`;
+                msg += `- *Ödenecek Tutar:* ${formatTicketMoney(remaining, currency)}\n`;
             }
-            msg += `\nTeslimat planlaması için bu mesaj üzerinden bizimle iletişime geçebilirsiniz. İyi günler dileriz.`;
+            msg += `\nCihazınızın onarım ve test işlemleri başarıyla tamamlanmıştır, teslime hazırdır.\n\n`;
+            msg += `Teslimat planlaması için bu mesaj üzerinden bize dönüş yapabilirsiniz.\n\n`;
+            msg += `_İyi günler dileriz._`;
             return msg;
         }
         case 'OUT_FOR_DELIVERY': {
-            let msg = `${header}🚚 *Cihazınız Bugün Dağıtıma Çıkıyor*\n\n`;
-            msg += `Sayın *${customerName}*,\n${refLine}`;
-            msg += `Cihazınız bugün teslimat için servis aracımızla dağıtıma çıkmaktadır. Ekibimiz adresinize yaklaşırken sizinle iletişime geçecektir.\n`;
+            let msg = `${header}*CİHAZINIZ BUGÜN DAĞITIMA ÇIKIYOR*\n\n`;
+            msg += `Sayın *${customerName}*,\n\n`;
+            msg += `${infoLines}\n`;
             if (remaining > 0) {
-                msg += `\n*Teslimatta Ödenecek Kalan Tutar:* ${formatTicketMoney(remaining, currency)}\n`;
+                msg += `- *Teslimatta Ödenecek Tutar:* ${formatTicketMoney(remaining, currency)}\n`;
             }
-            msg += `\nBilginize sunar, iyi günler dileriz.`;
+            msg += `\nCihazınız bugün teslimat için servis aracımızla dağıtıma çıkmaktadır. Ekibimiz adresinize yaklaşırken sizinle iletişime geçecektir.\n\n`;
+            msg += `_Bilginize sunar, iyi günler dileriz._`;
             return msg;
         }
         case 'ON_THE_WAY_PICKUP': {
-            let msg = `${header}🚐 *Cihaz Teslim Alma Bilgilendirmesi*\n\n`;
-            msg += `Sayın *${customerName}*,\n${refLine}`;
-            msg += `Cihazınızı adresinizden teslim almak üzere bugün servis ekibimiz planlanmıştır. Ekibimiz adresinize yaklaşırken sizi arayacaktır.\n\nBilginize sunar, iyi günler dileriz.`;
+            let msg = `${header}*CİHAZ TESLİM ALMA BİLGİLENDİRMESİ*\n\n`;
+            msg += `Sayın *${customerName}*,\n\n`;
+            msg += `${infoLines}\n\n`;
+            msg += `Cihazınızı adresinizden teslim almak üzere bugün servis ekibimiz planlanmıştır. Ekibimiz adresinize yaklaşırken sizi arayacaktır.\n\n`;
+            msg += `_Bilginize sunar, iyi günler dileriz._`;
             return msg;
         }
         case 'RECEIVED': {
-            let msg = `${header}📥 *Cihazınız Teslim Alındı*\n\n`;
-            msg += `Sayın *${customerName}*,\n${refLine}`;
-            msg += `Cihazınız servis ekibimiz tarafından teslim alınmış olup atölye sürecine alınacaktır.\n`;
+            let msg = `${header}*CİHAZINIZ TESLİM ALINDI*\n\n`;
+            msg += `Sayın *${customerName}*,\n\n`;
+            msg += `${infoLines}\n`;
             if (ticket?.deviceCondition) {
-                msg += `\n*Teslim Alınan Durum:* ${ticket.deviceCondition}\n`;
+                msg += `- *Teslim Alınan Durum:* ${ticket.deviceCondition}\n`;
             }
-            msg += `\nİşlem tamamlandığında size bilgi vereceğiz. İyi günler dileriz.`;
+            msg += `\nCihazınız servis ekibimiz tarafından teslim alınmış olup atölye sürecine alınacaktır. İşlem tamamlandığında size bilgi vereceğiz.\n\n`;
+            msg += `_İyi günler dileriz._`;
             return msg;
         }
         case 'PRICE_INFO': {
-            let msg = `${header}💰 *Servis Tutar Bilgilendirmesi*\n\n`;
-            msg += `Sayın *${customerName}*,\n${refLine}`;
-            msg += `*Toplam Tutar:* ${formatTicketMoney(total, currency)}\n`;
+            let msg = `${header}*SERVİS TUTAR BİLGİLENDİRMESİ*\n\n`;
+            msg += `Sayın *${customerName}*,\n\n`;
+            msg += `${infoLines}\n`;
+            msg += `- *Toplam Tutar:* ${formatTicketMoney(total, currency)}\n`;
             if (paid > 0) {
-                msg += `*Alınan Ödeme:* ${formatTicketMoney(paid, currency)}\n`;
+                msg += `- *Alınan Ödeme:* ${formatTicketMoney(paid, currency)}\n`;
             }
-            msg += `*Kalan Bakiye:* ${formatTicketMoney(remaining, currency)}\n\n`;
-            msg += `Herhangi bir sorunuz olursa bizimle iletişime geçebilirsiniz. İyi günler dileriz.`;
+            msg += `- *Kalan Bakiye:* ${formatTicketMoney(remaining, currency)}\n\n`;
+            msg += `Herhangi bir sorunuz olursa bu mesaj üzerinden bizimle iletişime geçebilirsiniz.\n\n`;
+            msg += `_İyi günler dileriz._`;
             return msg;
         }
         case 'DELIVERED': {
-            let msg = `${header}🎉 *Cihazınız Teslim Edilmiştir*\n\n`;
-            msg += `Sayın *${customerName}*,\n${refLine}`;
-            msg += `Cihazınız tarafınıza teslim edilmiştir. Bizi tercih ettiğiniz için teşekkür eder, iyi günlerde kullanmanızı dileriz.`;
+            let msg = `${header}*CİHAZINIZ TESLİM EDİLMİŞTİR*\n\n`;
+            msg += `Sayın *${customerName}*,\n\n`;
+            msg += `${infoLines}\n\n`;
+            msg += `Cihazınız tarafınıza teslim edilmiştir. Bizi tercih ettiğiniz için teşekkür eder, iyi günlerde kullanmanızı dileriz.\n\n`;
+            msg += `_Zero Elektronik TV Tamir Servisi_`;
             return msg;
         }
     }
@@ -174,7 +212,7 @@ export function openWhatsAppTemplate(ticket: any, templateKey: WhatsAppTemplateK
         return false;
     }
     const message = buildWhatsAppTemplateMessage(ticket, templateKey);
-    const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    const waUrl = buildWhatsAppUrl(phone, message);
     window.open(waUrl, '_blank', 'noopener,noreferrer');
     return true;
 }
@@ -273,11 +311,9 @@ export async function shareReceiptViaWhatsApp({
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 5000);
 
-        const waUrl = phone
-            ? `https://wa.me/${phone}?text=${encodeURIComponent(textMessage)}`
-            : `https://wa.me/?text=${encodeURIComponent(textMessage)}`;
+        const waUrl = buildWhatsAppUrl(phone, textMessage);
 
-        window.open(waUrl, '_blank');
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
         return { success: true, method: 'wa-link' };
     } catch (err: any) {
         if (err?.name === 'AbortError') {
