@@ -20,7 +20,7 @@ import {
 import { AccountType } from '@prisma/client';
 import { formatCurrency, formatDateTime, formatDate, REQUEST_TYPE_LABELS } from '@/lib/constants';
 import { exportCollectionsToExcel } from '@/lib/exportCollectionsExcel';
-import { useModulePermission } from '@/hooks/useModulePermission';
+import { useCollectionsPermissions } from '@/hooks/useModulePermission';
 
 const MONTH_NAMES = [
     'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -30,12 +30,19 @@ const MONTH_NAMES = [
 export default function CollectionsPage() {
     const { data: session } = useSession();
     const currentUserId = (session?.user as any)?.id || '';
-    const userRoles = (session?.user as any)?.roles || [];
-    const { isReadOnly: isCollectionsReadOnly } = useModulePermission('collections');
-    const isCompanyAdmin = userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
-    const isOperator = userRoles.includes('OPERATOR');
-    const isManager = isCompanyAdmin;
-    const isOperatorOnly = (isOperator && !isCompanyAdmin) || isCollectionsReadOnly;
+    const {
+        canManageExpenses,
+        canAddExpense,
+        canManageTransfers,
+        canCreateTransfer,
+        canManageAccounts,
+        canViewSettlements,
+        canViewUserReport,
+        canViewBalanceDetails,
+        canApprovePayments,
+        canSettleCash,
+        canExportExcel,
+    } = useCollectionsPermissions();
 
     const now = new Date();
     const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -403,41 +410,47 @@ export default function CollectionsPage() {
                     </div>
                 </div>
 
-                {!isOperatorOnly && (
+                {(canExportExcel || canAddExpense || canCreateTransfer || canManageAccounts) && (
                     <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                        <button
-                            className="btn btn-primary btn-sm"
-                            onClick={() => {
-                                setExportScope('CURRENT_MONTH');
-                                setExportAccountId(selectedAccountId);
-                                setShowExportModal(true);
-                            }}
-                            style={{
-                                background: '#10b981',
-                                borderColor: '#059669',
-                                color: '#ffffff',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                fontWeight: 600,
-                            }}
-                        >
-                            📊 Toplu Excel İndir
-                        </button>
-                        <button
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => setShowExpenseModal(true)}
-                        >
-                            ➕ Gider / Harcama Ekle
-                        </button>
-                        <button
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => setShowTransferModal(true)}
-                            style={{ border: '1px solid var(--brand-primary)', color: 'var(--brand-primary)' }}
-                        >
-                            🔄 Hesaplar Arası Virman / Transfer
-                        </button>
-                        {isManager && (
+                        {canExportExcel && (
+                            <button
+                                className="btn btn-primary btn-sm"
+                                onClick={() => {
+                                    setExportScope('CURRENT_MONTH');
+                                    setExportAccountId(selectedAccountId);
+                                    setShowExportModal(true);
+                                }}
+                                style={{
+                                    background: '#10b981',
+                                    borderColor: '#059669',
+                                    color: '#ffffff',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    fontWeight: 600,
+                                }}
+                            >
+                                📊 Toplu Excel İndir
+                            </button>
+                        )}
+                        {canAddExpense && (
+                            <button
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => setShowExpenseModal(true)}
+                            >
+                                ➕ Gider / Harcama Ekle
+                            </button>
+                        )}
+                        {canCreateTransfer && (
+                            <button
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => setShowTransferModal(true)}
+                                style={{ border: '1px solid var(--brand-primary)', color: 'var(--brand-primary)' }}
+                            >
+                                🔄 Hesaplar Arası Virman / Transfer
+                            </button>
+                        )}
+                        {canManageAccounts && (
                             <button
                                 className="btn btn-secondary btn-sm"
                                 onClick={() => setShowAccountModal(true)}
@@ -500,7 +513,7 @@ export default function CollectionsPage() {
                             <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>Dönem: </span>
                             <strong style={{ color: 'var(--brand-primary)' }}>{MONTH_NAMES[selectedMonth - 1]} {selectedYear}</strong>
                         </div>
-                        {!isOperatorOnly && (
+                        {canExportExcel && (
                             <button
                                 className="btn btn-secondary btn-sm"
                                 onClick={() => handleDownloadExcel('CURRENT_MONTH', selectedAccountId)}
@@ -606,7 +619,7 @@ export default function CollectionsPage() {
                                                 <div style={{ fontWeight: 700, fontSize: 'var(--font-size-md)' }}>{acc.name}</div>
                                                 <div style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>{acc.description || acc.type}</div>
                                             </div>
-                                            {isManager && isCash && (
+                                            {canSettleCash && isCash && (
                                                 isCurrentMonth ? (
                                                     <button
                                                         className="btn btn-ghost btn-xs"
@@ -646,8 +659,8 @@ export default function CollectionsPage() {
                                             </div>
                                         </div>
 
-                                        {/* Breakdown details - Sadece Firma Adminine göster, Operatörden gizle */}
-                                        {!isOperatorOnly && (
+                                        {/* Breakdown details */}
+                                        {canViewBalanceDetails && (
                                             <div style={{
                                                 display: 'grid',
                                                 gridTemplateColumns: '1fr 1fr',
@@ -712,33 +725,37 @@ export default function CollectionsPage() {
                         >
                             📋 Tahsilatlar ({data.payments.length})
                         </button>
-                        {!isOperatorOnly && (
-                            <>
-                                <button
-                                    className={`filter-pill ${activeTab === 'EXPENSES' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('EXPENSES')}
-                                >
-                                    📉 Giderler & Harcamalar ({data.expenses.length})
-                                </button>
-                                <button
-                                    className={`filter-pill ${activeTab === 'TRANSFERS' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('TRANSFERS')}
-                                >
-                                    🔄 Virman & Transferler ({data.transfers?.length || 0})
-                                </button>
-                                <button
-                                    className={`filter-pill ${activeTab === 'SETTLEMENTS' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('SETTLEMENTS')}
-                                >
-                                    🏛️ Kasa Sıfırlama & Çekimler ({data.settlements.length})
-                                </button>
-                                <button
-                                    className={`filter-pill ${activeTab === 'USERS' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('USERS')}
-                                >
-                                    👤 Personel Bazlı Rapor
-                                </button>
-                            </>
+                        {canManageExpenses && (
+                            <button
+                                className={`filter-pill ${activeTab === 'EXPENSES' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('EXPENSES')}
+                            >
+                                📉 Giderler & Harcamalar ({data.expenses.length})
+                            </button>
+                        )}
+                        {canManageTransfers && (
+                            <button
+                                className={`filter-pill ${activeTab === 'TRANSFERS' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('TRANSFERS')}
+                            >
+                                🔄 Virman & Transferler ({data.transfers?.length || 0})
+                            </button>
+                        )}
+                        {canViewSettlements && (
+                            <button
+                                className={`filter-pill ${activeTab === 'SETTLEMENTS' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('SETTLEMENTS')}
+                            >
+                                🏛️ Kasa Sıfırlama & Çekimler ({data.settlements.length})
+                            </button>
+                        )}
+                        {canViewUserReport && (
+                            <button
+                                className={`filter-pill ${activeTab === 'USERS' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('USERS')}
+                            >
+                                👤 Personel Bazlı Rapor
+                            </button>
                         )}
                     </div>
 
@@ -762,12 +779,12 @@ export default function CollectionsPage() {
                                                 <th>Tahsil Eden</th>
                                                 <th>Yöntem / Kasa</th>
                                                 <th>Tutar</th>
-                                                {!isOperatorOnly && <th>Müdür Onayı (Zarf / Kasa Kontrol)</th>}
+                                                {canApprovePayments && <th>Müdür Onayı (Zarf / Kasa Kontrol)</th>}
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {data.payments.map((p: any) => (
-                                                <tr key={p.id} style={{ background: !isOperatorOnly && !p.isApproved ? 'rgba(245, 158, 11, 0.05)' : 'transparent' }}>
+                                                <tr key={p.id} style={{ background: canApprovePayments && !p.isApproved ? 'rgba(245, 158, 11, 0.05)' : 'transparent' }}>
                                                     <td style={{ fontSize: '12px' }}>{formatDateTime(p.createdAt)}</td>
                                                     <td style={{ fontWeight: 600, fontFamily: 'monospace' }}>
                                                         <Link href={`/tickets/${p.ticket.id}`} style={{ color: 'var(--brand-primary)', textDecoration: 'underline' }}>
@@ -792,7 +809,7 @@ export default function CollectionsPage() {
                                                             <span className="badge badge-info" style={{ fontSize: '11px' }}>
                                                                 {p.account?.name || p.method}
                                                             </span>
-                                                            {isManager && (
+                                                            {canCreateTransfer && (
                                                                 <button
                                                                     className="btn btn-ghost btn-xs"
                                                                     onClick={() => handleOpenPayTransferModal(p)}
@@ -807,7 +824,7 @@ export default function CollectionsPage() {
                                                     <td style={{ fontWeight: 700, fontSize: '15px', color: 'var(--color-success)' }}>
                                                         {formatCurrency(p.amount)}
                                                     </td>
-                                                    {!isOperatorOnly && (
+                                                    {canApprovePayments && (
                                                         <td>
                                                             {p.method !== 'CASH' ? (
                                                                 <span className="badge badge-info" style={{ fontSize: '11px', background: 'rgba(59, 130, 246, 0.12)', color: 'var(--brand-primary)', border: '1px solid rgba(59, 130, 246, 0.3)' }} title="Elektronik banka / POS transferi (Otomatik Onaylı)">
@@ -818,32 +835,24 @@ export default function CollectionsPage() {
                                                                     <span className="badge badge-success" title={`Onaylayan: ${p.approvedBy?.name || 'Müdür'} (${formatDateTime(p.approvedAt)})`}>
                                                                         ✅ Onaylandı ({p.approvedBy?.name || 'Müdür'})
                                                                     </span>
-                                                                    {isManager && (
-                                                                        <button
-                                                                            className="btn btn-ghost btn-xs"
-                                                                            onClick={() => handleUnapprove(p.id)}
-                                                                            title="Onayı Kaldır"
-                                                                            style={{ fontSize: '11px', color: 'var(--color-danger)' }}
-                                                                        >
-                                                                            ✕ İptal
-                                                                        </button>
-                                                                    )}
+                                                                    <button
+                                                                        className="btn btn-ghost btn-xs"
+                                                                        onClick={() => handleUnapprove(p.id)}
+                                                                        title="Onayı Kaldır"
+                                                                        style={{ fontSize: '11px', color: 'var(--color-danger)' }}
+                                                                    >
+                                                                        ✕ İptal
+                                                                    </button>
                                                                 </div>
                                                             ) : (
                                                                 <div>
-                                                                    {isManager ? (
-                                                                        <button
-                                                                            className="btn btn-primary btn-xs"
-                                                                            onClick={() => handleApprove(p.id)}
-                                                                            style={{ background: '#f59e0b', borderColor: '#d97706', color: '#fff' }}
-                                                                        >
-                                                                            ⏳ Onayla & Kasa/Zarf Al
-                                                                        </button>
-                                                                    ) : (
-                                                                        <span className="badge badge-warning" style={{ fontSize: '11px' }}>
-                                                                            ⏳ Müdür Onayı Bekliyor
-                                                                        </span>
-                                                                    )}
+                                                                    <button
+                                                                        className="btn btn-primary btn-xs"
+                                                                        onClick={() => handleApprove(p.id)}
+                                                                        style={{ background: '#f59e0b', borderColor: '#d97706', color: '#fff' }}
+                                                                    >
+                                                                        ⏳ Onayla & Kasa/Zarf Al
+                                                                    </button>
                                                                 </div>
                                                             )}
                                                         </td>
@@ -1048,13 +1057,15 @@ export default function CollectionsPage() {
                                             ))}
                                         </select>
                                     </div>
-                                    <button
-                                        className="btn btn-secondary btn-sm"
-                                        onClick={() => handleDownloadExcel()}
-                                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                                    >
-                                        📥 Personel Detaylı Excel İndir
-                                    </button>
+                                    {canExportExcel && (
+                                        <button
+                                            className="btn btn-secondary btn-sm"
+                                            onClick={() => handleDownloadExcel()}
+                                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                                        >
+                                            📥 Personel Detaylı Excel İndir
+                                        </button>
+                                    )}
                                 </div>
 
                                 {/* Summary Cards Per User */}

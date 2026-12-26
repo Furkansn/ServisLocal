@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { AccountType, AuditAction } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
+import { requireCollectionsFeature } from '@/lib/server-permissions';
 
 // Ensure default accounts exist
 export async function getAccounts() {
@@ -35,10 +36,7 @@ export async function createAccount(data: {
     type: AccountType;
     description?: string;
 }) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
-    const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('SUPER_ADMIN') && !userRoles.includes('COMPANY_ADMIN') && !userRoles.includes('OPERATOR')) throw new Error('Bu işlem için yönetici yetkisi gereklidir.');
+    await requireCollectionsFeature('collections.manageAccounts', true);
 
     if (!data.name.trim()) throw new Error('Hesap adı boş olamaz.');
 
@@ -60,10 +58,7 @@ export async function updateAccount(id: string, data: {
     description?: string;
     isActive?: boolean;
 }) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
-    const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('SUPER_ADMIN') && !userRoles.includes('COMPANY_ADMIN') && !userRoles.includes('OPERATOR')) throw new Error('Bu işlem için yönetici yetkisi gereklidir.');
+    await requireCollectionsFeature('collections.manageAccounts', true);
 
     const account = await prisma.account.update({
         where: { id },
@@ -80,10 +75,7 @@ export async function updateAccount(id: string, data: {
 }
 
 export async function deleteAccount(id: string) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
-    const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('SUPER_ADMIN') && !userRoles.includes('COMPANY_ADMIN') && !userRoles.includes('OPERATOR')) throw new Error('Bu işlem için yönetici yetkisi gereklidir.');
+    await requireCollectionsFeature('collections.manageAccounts', true);
 
     const paymentCount = await prisma.payment.count({ where: { accountId: id } });
     const expenseCount = await prisma.expense.count({ where: { accountId: id } });
@@ -311,8 +303,7 @@ export async function getCollectionsExportData(options: {
     accountId?: string;
     allTime?: boolean;
 }) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
+    await requireCollectionsFeature('collections.exportExcel', true);
 
     const accounts = await getAccounts();
     const { year, month, accountId, allTime } = options;
@@ -485,12 +476,7 @@ export async function getCollectionsExportData(options: {
 }
 
 export async function approvePayment(paymentId: string) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
-    const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('SUPER_ADMIN') && !userRoles.includes('COMPANY_ADMIN') && !userRoles.includes('OPERATOR')) {
-        throw new Error('Tahsilat onaylama yetkisi sadece Yönetici veya Servis Müdürü\'ne aittir.');
-    }
+    const { session } = await requireCollectionsFeature('collections.approvePayments', true);
 
     const updated = await prisma.payment.update({
         where: { id: paymentId },
@@ -509,12 +495,7 @@ export async function approvePayment(paymentId: string) {
 }
 
 export async function unapprovePayment(paymentId: string) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
-    const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('SUPER_ADMIN') && !userRoles.includes('COMPANY_ADMIN') && !userRoles.includes('OPERATOR')) {
-        throw new Error('Bu işlem sadece Yönetici veya Servis Müdürü tarafından yapılabilir.');
-    }
+    await requireCollectionsFeature('collections.approvePayments', true);
 
     const updated = await prisma.payment.update({
         where: { id: paymentId },
@@ -533,8 +514,7 @@ export async function unapprovePayment(paymentId: string) {
 }
 
 export async function updatePaymentAccount(paymentId: string, targetAccountId: string) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
+    const { session } = await requireCollectionsFeature('collections.manageTransfers', true);
 
     const payment = await prisma.payment.findUnique({
         where: { id: paymentId },
@@ -580,8 +560,7 @@ export async function createAccountTransfer(data: {
     amount: number;
     notes?: string;
 }) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
+    const { session } = await requireCollectionsFeature('collections.manageTransfers', true);
 
     if (!data.fromAccountId || !data.toAccountId) {
         throw new Error('Kaynak ve hedef hesaplar seçilmelidir.');
@@ -633,8 +612,7 @@ export async function addExpense(data: {
     recipient?: string;
     notes?: string;
 }) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
+    const { session } = await requireCollectionsFeature('collections.manageExpenses', true);
 
     if (!data.title.trim()) throw new Error('Gider başlığı girilmelidir.');
     if (data.amount <= 0) throw new Error('Tutar 0\'dan büyük olmalıdır.');
@@ -671,12 +649,7 @@ export async function resetAccountBalance(data: {
     year?: number;
     month?: number;
 }) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem');
-    const userRoles = (session.user as any)?.roles || [];
-    if (!userRoles.includes('SUPER_ADMIN') && !userRoles.includes('COMPANY_ADMIN')) {
-        throw new Error('Kasa sıfırlama / teslim alma yetkisi sadece Firma Admini\'ne aittir.');
-    }
+    const { session } = await requireCollectionsFeature('collections.settleCash', true);
 
     if (data.amount <= 0) throw new Error('Sıfırlanacak tutar 0\'dan büyük olmalıdır.');
 

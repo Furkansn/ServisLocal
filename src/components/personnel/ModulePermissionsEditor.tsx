@@ -1,12 +1,15 @@
 'use client';
 
-import { Ban, Eye, Pencil, Globe, Smartphone, RotateCcw } from 'lucide-react';
+import { Ban, Eye, Pencil, Globe, Smartphone, RotateCcw, Wallet } from 'lucide-react';
 import {
     WEB_MODULES,
     MOBILE_MODULES,
+    COLLECTIONS_FEATURES,
     buildRoleDefaultLevels,
+    getDefaultCollectionsFeatureForRoles,
     normalizePermissionLevel,
     type AppModuleDefinition,
+    type CollectionsFeatureKey,
     type PermissionLevel,
 } from '@/lib/permissions';
 
@@ -52,6 +55,40 @@ export function ModulePermissionsEditor({
     const resetToRoleDefaults = () => {
         if (disabled) return;
         onChange(buildRoleDefaultLevels(roles));
+    };
+
+    const collectionsLevel = normalizePermissionLevel(value['collections'], false);
+    const showCollectionsSubPanel = canAccessWeb && collectionsLevel !== 'none';
+
+    const isCollectionFeatureOn = (key: CollectionsFeatureKey): boolean => {
+        if (value[key] !== undefined) {
+            return normalizePermissionLevel(value[key]) !== 'none';
+        }
+        return getDefaultCollectionsFeatureForRoles(key, roles);
+    };
+
+    const toggleCollectionFeature = (key: CollectionsFeatureKey) => {
+        if (disabled) return;
+        const current = isCollectionFeatureOn(key);
+        onChange({ ...value, [key]: current ? 'none' : 'edit' });
+    };
+
+    const setAllCollectionFeatures = (enabled: boolean) => {
+        if (disabled) return;
+        const next = { ...value };
+        for (const f of COLLECTIONS_FEATURES) {
+            next[f.key] = enabled ? 'edit' : 'none';
+        }
+        onChange(next);
+    };
+
+    const resetCollectionFeaturesToRole = () => {
+        if (disabled) return;
+        const next = { ...value };
+        for (const f of COLLECTIONS_FEATURES) {
+            next[f.key] = getDefaultCollectionsFeatureForRoles(f.key, roles) ? 'edit' : 'none';
+        }
+        onChange(next);
     };
 
     const renderModuleCard = (mod: AppModuleDefinition) => {
@@ -331,6 +368,109 @@ export function ModulePermissionsEditor({
                     </div>
                 )}
             </div>
+
+            {/* Granular Collections & Cash Sub-Permissions */}
+            {showCollectionsSubPanel && (
+                <div
+                    style={{
+                        padding: '12px',
+                        borderRadius: '10px',
+                        background: 'var(--bg-secondary)',
+                        border: '1px solid rgba(245, 158, 11, 0.35)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '10px',
+                    }}
+                >
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <div>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 700, color: '#f59e0b' }}>
+                                <Wallet size={14} />
+                                <span>Tahsilat & Kasa Detay Yetkileri</span>
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
+                                Bu kullanıcının Tahsilat & Kasa sayfasında hangi sekme ve işlemleri kullanabileceğini seçin
+                                {collectionsLevel === 'view' ? ' (Salt Okunur modda ekleme/onay/sıfırlama kapalı kalır)' : ''}
+                            </div>
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                            <button
+                                type="button"
+                                disabled={disabled}
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => setAllCollectionFeatures(true)}
+                                style={{ fontSize: '10.5px', padding: '3px 8px', minHeight: '26px', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#10b981' }}
+                            >
+                                Tümünü Aç
+                            </button>
+                            <button
+                                type="button"
+                                disabled={disabled}
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => setAllCollectionFeatures(false)}
+                                style={{ fontSize: '10.5px', padding: '3px 8px', minHeight: '26px', border: '1px solid var(--border-primary)', color: 'var(--text-secondary)' }}
+                            >
+                                Tümünü Kapat
+                            </button>
+                            <button
+                                type="button"
+                                disabled={disabled}
+                                className="btn btn-ghost btn-sm"
+                                onClick={resetCollectionFeaturesToRole}
+                                style={{ fontSize: '10.5px', padding: '3px 8px', minHeight: '26px', color: 'var(--text-secondary)' }}
+                            >
+                                Varsayılana Dön
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="perm-grid">
+                        {COLLECTIONS_FEATURES.map((feat) => {
+                            const active = isCollectionFeatureOn(feat.key);
+                            const blockedByReadOnly = collectionsLevel === 'view' && feat.requiresEditMode;
+
+                            return (
+                                <label
+                                    key={feat.key}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'flex-start',
+                                        gap: '8px',
+                                        padding: '9px 10px',
+                                        borderRadius: '8px',
+                                        border: active && !blockedByReadOnly
+                                            ? '1px solid rgba(245, 158, 11, 0.45)'
+                                            : '1px solid var(--border-primary)',
+                                        background: active && !blockedByReadOnly
+                                            ? 'rgba(245, 158, 11, 0.08)'
+                                            : 'var(--bg-tertiary)',
+                                        opacity: blockedByReadOnly ? 0.55 : active ? 1 : 0.78,
+                                        cursor: disabled || blockedByReadOnly ? 'not-allowed' : 'pointer',
+                                        transition: 'all 140ms ease',
+                                    }}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        className="form-checkbox"
+                                        checked={active && !blockedByReadOnly}
+                                        disabled={disabled || blockedByReadOnly}
+                                        onChange={() => toggleCollectionFeature(feat.key)}
+                                        style={{ marginTop: '2px' }}
+                                    />
+                                    <div style={{ minWidth: 0 }}>
+                                        <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                            {feat.icon} {feat.label}
+                                        </div>
+                                        <div style={{ fontSize: '10.5px', color: 'var(--text-tertiary)', lineHeight: 1.3, marginTop: '2px' }}>
+                                            {feat.description}
+                                        </div>
+                                    </div>
+                                </label>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
 
             {/* Mobile / Field & Workshop Screens */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

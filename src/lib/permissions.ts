@@ -178,6 +178,129 @@ export const APP_MODULES: AppModuleDefinition[] = [
 export const WEB_MODULES = APP_MODULES.filter((m) => m.group === 'web');
 export const MOBILE_MODULES = APP_MODULES.filter((m) => m.group === 'mobile');
 
+export type CollectionsFeatureKey =
+    | 'collections.manageExpenses'
+    | 'collections.manageTransfers'
+    | 'collections.manageAccounts'
+    | 'collections.viewSettlements'
+    | 'collections.viewUserReport'
+    | 'collections.viewBalanceDetails'
+    | 'collections.approvePayments'
+    | 'collections.settleCash'
+    | 'collections.exportExcel';
+
+export interface CollectionsFeatureDefinition {
+    key: CollectionsFeatureKey;
+    label: string;
+    description: string;
+    icon: string;
+    requiresEditMode?: boolean;
+}
+
+export const COLLECTIONS_FEATURES: CollectionsFeatureDefinition[] = [
+    {
+        key: 'collections.manageExpenses',
+        label: 'Giderler & Harcama Ekle',
+        description: 'Giderler sekmesini görme ve yeni gider/harcama ekleme',
+        icon: '📉',
+    },
+    {
+        key: 'collections.manageTransfers',
+        label: 'Virman & Kasa Aktarımı',
+        description: 'Hesaplar arası virman, Virmanlar sekmesi ve ödeme satırından 🔄 Aktar',
+        icon: '🔄',
+    },
+    {
+        key: 'collections.manageAccounts',
+        label: 'Hesap Tanımları',
+        description: 'Yeni kasa/banka hesabı ekleme, düzenleme ve pasife alma',
+        icon: '⚙️',
+        requiresEditMode: true,
+    },
+    {
+        key: 'collections.viewSettlements',
+        label: 'Sıfırlama & Çekim Geçmişi',
+        description: 'Kasa Sıfırlama & Çekimler sekmesini görüntüleme',
+        icon: '🏛️',
+    },
+    {
+        key: 'collections.viewUserReport',
+        label: 'Personel Bazlı Rapor',
+        description: 'Tahsilatların personel bazlı özet ve detay sekmesini görme',
+        icon: '👤',
+    },
+    {
+        key: 'collections.viewBalanceDetails',
+        label: 'Kasa Kartı Detay Kırılımları',
+        description: 'Devir, aylık tahsilat, gider, virman ve onaylı/bekleyen kırılımları',
+        icon: '💳',
+    },
+    {
+        key: 'collections.approvePayments',
+        label: 'Müdür Onayı (Zarf / Kasa)',
+        description: 'Onay sütununu görme, nakit tahsilat onaylama ve onay kaldırma',
+        icon: '✅',
+        requiresEditMode: true,
+    },
+    {
+        key: 'collections.settleCash',
+        label: 'Kasayı Sıfırla / Teslim Al',
+        description: 'Nakit kasa kartından parayı teslim alıp kasayı sıfırlama',
+        icon: '🏦',
+        requiresEditMode: true,
+    },
+    {
+        key: 'collections.exportExcel',
+        label: 'Excel Dışa Aktarma',
+        description: 'Toplu Excel, aylık Excel ve personel detaylı Excel indirme',
+        icon: '📊',
+        requiresEditMode: true,
+    },
+];
+
+const OPERATOR_DEFAULT_COLLECTIONS_FEATURES = new Set<CollectionsFeatureKey>([
+    'collections.manageExpenses',
+    'collections.manageTransfers',
+    'collections.manageAccounts',
+    'collections.viewSettlements',
+    'collections.viewUserReport',
+]);
+
+export function getDefaultCollectionsFeatureForRoles(
+    featureKey: CollectionsFeatureKey,
+    roles?: string[] | null
+): boolean {
+    if (!Array.isArray(roles) || roles.length === 0) return false;
+    if (roles.includes('SUPER_ADMIN') || roles.includes('COMPANY_ADMIN')) {
+        return true;
+    }
+    if (roles.includes('OPERATOR')) {
+        return OPERATOR_DEFAULT_COLLECTIONS_FEATURES.has(featureKey);
+    }
+    return false;
+}
+
+export function resolveCollectionsFeature(
+    featureKey: CollectionsFeatureKey,
+    opts: ModulePermissionOptions
+): boolean {
+    if (isSuperAdminRole(opts.roles)) return true;
+
+    const baseLevel = resolveModuleLevel('collections', opts);
+    if (baseLevel === 'none') return false;
+
+    const def = COLLECTIONS_FEATURES.find((f) => f.key === featureKey);
+    if (def?.requiresEditMode && baseLevel !== 'edit') {
+        return false;
+    }
+
+    if (opts.permissions && opts.permissions[featureKey] !== undefined) {
+        return normalizePermissionLevel(opts.permissions[featureKey]) !== 'none';
+    }
+
+    return getDefaultCollectionsFeatureForRoles(featureKey, opts.roles);
+}
+
 export function isSuperAdminRole(roles?: string[] | null): boolean {
     return Array.isArray(roles) && roles.includes('SUPER_ADMIN');
 }
@@ -286,6 +409,9 @@ export function buildRoleDefaultLevels(roles: string[]): Record<string, Permissi
     const map: Record<string, PermissionLevel> = {};
     for (const m of APP_MODULES) {
         map[m.key] = getDefaultPermissionLevelForRoles(m.key, roles);
+    }
+    for (const f of COLLECTIONS_FEATURES) {
+        map[f.key] = getDefaultCollectionsFeatureForRoles(f.key, roles) ? 'edit' : 'none';
     }
     return map;
 }

@@ -6,6 +6,8 @@ import {
     canViewModule,
     isCompanyAdminRole,
     isSuperAdminRole,
+    resolveCollectionsFeature,
+    type CollectionsFeatureKey,
     type PermissionsMap,
 } from '@/lib/permissions';
 
@@ -44,6 +46,20 @@ export async function requireModuleEdit(moduleKey: string) {
     const ctx = await getSessionPermissionContext();
     if (!canEditModule(moduleKey, ctx)) {
         throw new Error('Bu sayfada yalnızca görüntüleme yetkiniz var. Düzenleme veya kayıt yapamazsınız.');
+    }
+    return ctx;
+}
+
+export async function requireCollectionsFeature(
+    featureKey: CollectionsFeatureKey,
+    requireEditMode: boolean = true
+) {
+    const ctx = await getSessionPermissionContext();
+    if (requireEditMode && !canEditModule('collections', ctx)) {
+        throw new Error('Tahsilat & Kasa sayfasında düzenleme yetkiniz bulunmamaktadır.');
+    }
+    if (!resolveCollectionsFeature(featureKey, ctx)) {
+        throw new Error('Bu tahsilat / kasa işlemi için yetkiniz bulunmamaktadır.');
     }
     return ctx;
 }
