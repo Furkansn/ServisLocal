@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import AutoFitLabelText from '@/components/print/AutoFitLabelText';
 
 interface ElementStyles {
     fontFamily?: string;
@@ -64,6 +65,7 @@ const PREVIEW_DATA: Record<string, string> = {
     pickupDate: '05.07.2026',
     brand: 'Samsung',
     model: '50AU7000',
+    deviceCondition: 'Ekran kırık, ayakları yok',
     totalAmount: '₺12.000,00',
     status: 'Kabul Edildi',
 };
@@ -371,26 +373,63 @@ export default function Canvas({
 
                             {/* Render Element Types */}
                             {el.type === 'text' && (
-                                <div
-                                    style={renderStyles}
-                                    dangerouslySetInnerHTML={{ __html: renderTextContentHtml(el.content) || 'Metin girin...' }}
-                                />
+                                canvasType === 'roll' ? (
+                                    <AutoFitLabelText
+                                        html={renderTextContentHtml(el.content) || 'Metin girin...'}
+                                        rawContent={el.content || 'Metin girin...'}
+                                        boxWidth={Math.max(20, Math.min(el.width, canvasW - Math.max(0, el.x)))}
+                                        boxHeight={Math.max(12, Math.min(el.height, canvasH - Math.max(0, el.y)))}
+                                        baseFontSize={el.styles.fontSize || 14}
+                                        fontFamily={el.styles.fontFamily || 'sans-serif'}
+                                        fontWeight={el.styles.fontWeight || 'normal'}
+                                        lineHeight={el.styles.lineHeight || 1.4}
+                                        textAlign={el.styles.textAlign || 'left'}
+                                        color={el.styles.color || '#000000'}
+                                        backgroundColor={el.styles.backgroundColor || 'transparent'}
+                                    />
+                                ) : (
+                                    <div
+                                        style={renderStyles}
+                                        dangerouslySetInnerHTML={{ __html: renderTextContentHtml(el.content) || 'Metin girin...' }}
+                                    />
+                                )
                             )}
 
                             {el.type === 'variable' && (
-                                <div
-                                    style={{
-                                        ...renderStyles,
-                                        border: '1px dashed #3b82f6',
-                                        backgroundColor: el.styles.backgroundColor && el.styles.backgroundColor !== 'transparent' ? el.styles.backgroundColor : 'rgba(59, 130, 246, 0.05)',
-                                        borderRadius: '4px',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: el.styles.textAlign === 'center' ? 'center' : el.styles.textAlign === 'right' ? 'flex-end' : 'flex-start',
-                                        fontWeight: 700,
-                                    }}
-                                    dangerouslySetInnerHTML={{ __html: renderTextContentHtml(el.content) || 'Değişken Seçilmedi' }}
-                                />
+                                canvasType === 'roll' ? (
+                                    <AutoFitLabelText
+                                        html={renderTextContentHtml(el.content) || 'Değişken Seçilmedi'}
+                                        rawContent={el.content || 'Değişken Seçilmedi'}
+                                        boxWidth={Math.max(20, Math.min(el.width, canvasW - Math.max(0, el.x)))}
+                                        boxHeight={Math.max(12, Math.min(el.height, canvasH - Math.max(0, el.y)))}
+                                        baseFontSize={el.styles.fontSize || 14}
+                                        fontFamily={el.styles.fontFamily || 'sans-serif'}
+                                        fontWeight={el.styles.fontWeight || 700}
+                                        lineHeight={el.styles.lineHeight || 1.4}
+                                        textAlign={el.styles.textAlign || 'left'}
+                                        color={el.styles.color || '#000000'}
+                                        backgroundColor={el.styles.backgroundColor && el.styles.backgroundColor !== 'transparent' ? el.styles.backgroundColor : 'rgba(59, 130, 246, 0.05)'}
+                                        isVariable
+                                        extraStyle={{
+                                            border: '1px dashed #3b82f6',
+                                            borderRadius: '4px',
+                                        }}
+                                    />
+                                ) : (
+                                    <div
+                                        style={{
+                                            ...renderStyles,
+                                            border: '1px dashed #3b82f6',
+                                            backgroundColor: el.styles.backgroundColor && el.styles.backgroundColor !== 'transparent' ? el.styles.backgroundColor : 'rgba(59, 130, 246, 0.05)',
+                                            borderRadius: '4px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: el.styles.textAlign === 'center' ? 'center' : el.styles.textAlign === 'right' ? 'flex-end' : 'flex-start',
+                                            fontWeight: 700,
+                                        }}
+                                        dangerouslySetInnerHTML={{ __html: renderTextContentHtml(el.content) || 'Değişken Seçilmedi' }}
+                                    />
+                                )
                             )}
 
                             {el.type === 'image' && (

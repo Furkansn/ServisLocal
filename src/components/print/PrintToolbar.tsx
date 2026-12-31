@@ -9,12 +9,27 @@ interface PrintToolbarProps {
 
 export default function PrintToolbar({ ticketNo, autoPrint }: PrintToolbarProps) {
     useEffect(() => {
-        if (autoPrint) {
-            const timer = setTimeout(() => {
-                window.print();
-            }, 300);
-            return () => clearTimeout(timer);
+        if (!autoPrint) return;
+        let cancelled = false;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+
+        const schedulePrint = () => {
+            if (cancelled) return;
+            timer = setTimeout(() => {
+                if (!cancelled) window.print();
+            }, 350);
+        };
+
+        if (typeof document !== 'undefined' && document.fonts?.ready) {
+            document.fonts.ready.then(schedulePrint).catch(schedulePrint);
+        } else {
+            schedulePrint();
         }
+
+        return () => {
+            cancelled = true;
+            if (timer) clearTimeout(timer);
+        };
     }, [autoPrint]);
 
     return (

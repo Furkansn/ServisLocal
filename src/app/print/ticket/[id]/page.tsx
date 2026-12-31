@@ -3,6 +3,7 @@ import { getReceiptTemplate } from '@/actions/template';
 import { formatCurrency, formatDate, REQUEST_TYPE_LABELS, CUSTOMER_TYPE_LABELS } from '@/lib/constants';
 import { STATUS_LABELS } from '@/lib/state-machine';
 import PrintToolbar from '@/components/print/PrintToolbar';
+import AutoFitLabelText from '@/components/print/AutoFitLabelText';
 import Link from 'next/link';
 
 const ZeroLogo = ({ size = 70 }: { size?: number }) => (
@@ -263,12 +264,18 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
             : (template?.widthMm ? `${template.widthMm}mm auto` : '80mm auto'))
         : 'A4 portrait';
 
-    const printableWidth = isRoll
-        ? (template?.widthMm ? `${template.widthMm * 4}px` : `${template?.width || 320}px`)
-        : '794px';
+    const printableWidthNum = isRoll
+        ? (template?.widthMm ? template.widthMm * 4 : (template?.width || 320))
+        : 794;
+
+    const printableHeightNum = isRoll
+        ? (template?.heightMm ? template.heightMm * 4 : (template?.height || 600))
+        : 1123;
+
+    const printableWidth = `${printableWidthNum}px`;
 
     const printableHeight = isRoll
-        ? (template?.heightMm ? `${template.heightMm * 4}px` : 'auto')
+        ? (template?.heightMm ? `${printableHeightNum}px` : 'auto')
         : '1123px';
 
     return (
@@ -326,7 +333,7 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
                         box-sizing: border-box !important;
                         position: relative !important;
                         background: #ffffff !important;
-                        overflow: visible !important;
+                        overflow: ${isRoll ? 'hidden' : 'visible'} !important;
                         page-break-after: avoid !important;
                         break-after: avoid !important;
                         page-break-before: avoid !important;
@@ -360,14 +367,22 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
                     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
                     boxSizing: 'border-box',
                     position: 'relative',
+                    overflow: isRoll ? 'hidden' : 'visible',
                 }}>
                     {template.elements.map((el: any) => {
+                        const clampedW = isRoll
+                            ? Math.max(20, Math.min(Number(el.width) || 20, printableWidthNum - Math.max(0, Number(el.x) || 0)))
+                            : el.width;
+                        const clampedH = isRoll && template?.heightMm
+                            ? Math.max(12, Math.min(Number(el.height) || 12, printableHeightNum - Math.max(0, Number(el.y) || 0)))
+                            : el.height;
+
                         const elementStyles: React.CSSProperties = {
                             position: 'absolute',
                             left: `${el.x}px`,
                             top: `${el.y}px`,
-                            width: `${el.width}px`,
-                            height: `${el.height}px`,
+                            width: `${clampedW}px`,
+                            height: `${clampedH}px`,
                             fontFamily: el.styles?.fontFamily || 'sans-serif',
                             fontSize: `${el.styles?.fontSize || 14}px`,
                             fontWeight: el.styles?.fontWeight || 'normal',
@@ -375,8 +390,9 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
                             textAlign: el.styles?.textAlign || 'left',
                             color: el.styles?.color || '#000000',
                             backgroundColor: el.styles?.backgroundColor || 'transparent',
-                            padding: el.type === 'text' || el.type === 'variable' ? '4px' : '0px',
+                            padding: (!isRoll && (el.type === 'text' || el.type === 'variable')) ? '4px' : '0px',
                             boxSizing: 'border-box',
+                            overflow: isRoll ? 'hidden' : 'visible',
                             WebkitPrintColorAdjust: 'exact',
                             printColorAdjust: 'exact',
                         };
@@ -384,16 +400,49 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
                         return (
                             <div key={el.id} style={elementStyles}>
                                 {el.type === 'text' && (
-                                    <div
-                                        style={{ whiteSpace: 'pre-wrap' }}
-                                        dangerouslySetInnerHTML={{ __html: renderVariableTextHtml(el.content) }}
-                                    />
+                                    isRoll ? (
+                                        <AutoFitLabelText
+                                            html={renderVariableTextHtml(el.content)}
+                                            rawContent={el.content}
+                                            boxWidth={clampedW}
+                                            boxHeight={clampedH}
+                                            baseFontSize={el.styles?.fontSize || 14}
+                                            fontFamily={el.styles?.fontFamily || 'sans-serif'}
+                                            fontWeight={el.styles?.fontWeight || 'normal'}
+                                            lineHeight={el.styles?.lineHeight || 1.4}
+                                            textAlign={el.styles?.textAlign || 'left'}
+                                            color={el.styles?.color || '#000000'}
+                                            backgroundColor={el.styles?.backgroundColor || 'transparent'}
+                                        />
+                                    ) : (
+                                        <div
+                                            style={{ whiteSpace: 'pre-wrap' }}
+                                            dangerouslySetInnerHTML={{ __html: renderVariableTextHtml(el.content) }}
+                                        />
+                                    )
                                 )}
                                 {el.type === 'variable' && (
-                                    <div
-                                        style={{ fontWeight: 700, whiteSpace: 'pre-wrap' }}
-                                        dangerouslySetInnerHTML={{ __html: renderVariableTextHtml(el.content) }}
-                                    />
+                                    isRoll ? (
+                                        <AutoFitLabelText
+                                            html={renderVariableTextHtml(el.content)}
+                                            rawContent={el.content}
+                                            boxWidth={clampedW}
+                                            boxHeight={clampedH}
+                                            baseFontSize={el.styles?.fontSize || 14}
+                                            fontFamily={el.styles?.fontFamily || 'sans-serif'}
+                                            fontWeight={el.styles?.fontWeight || 700}
+                                            lineHeight={el.styles?.lineHeight || 1.4}
+                                            textAlign={el.styles?.textAlign || 'left'}
+                                            color={el.styles?.color || '#000000'}
+                                            backgroundColor={el.styles?.backgroundColor || 'transparent'}
+                                            isVariable
+                                        />
+                                    ) : (
+                                        <div
+                                            style={{ fontWeight: 700, whiteSpace: 'pre-wrap' }}
+                                            dangerouslySetInnerHTML={{ __html: renderVariableTextHtml(el.content) }}
+                                        />
+                                    )
                                 )}
                                 {el.type === 'image' && el.content && (
                                     <img
