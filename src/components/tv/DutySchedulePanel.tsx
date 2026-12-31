@@ -18,8 +18,6 @@ import {
     X,
     Plus,
     Clock,
-    Check,
-    UserX,
     Palmtree,
 } from 'lucide-react';
 import {
@@ -64,20 +62,20 @@ const TASK_VISUALS: Record<
 > = {
     TOILET: {
         label: 'Tuvalet',
-        accent: '#F43F5E',
-        softBg: 'rgba(244, 63, 94, 0.12)',
+        accent: '#E11D48',
+        softBg: 'rgba(225, 29, 72, 0.12)',
         Icon: Droplets,
     },
     MOP: {
         label: 'Paspas',
-        accent: '#A78BFA',
-        softBg: 'rgba(167, 139, 250, 0.12)',
+        accent: '#8B5CF6',
+        softBg: 'rgba(139, 92, 246, 0.12)',
         Icon: Sparkles,
     },
     TRASH: {
         label: 'Çöp',
-        accent: '#38BDF8',
-        softBg: 'rgba(56, 189, 248, 0.12)',
+        accent: '#0EA5E9',
+        softBg: 'rgba(14, 165, 233, 0.12)',
         Icon: Trash2,
     },
     KITCHEN: {
@@ -336,13 +334,11 @@ export default function DutySchedulePanel() {
     if (loading || !data) {
         return (
             <div
+                className="tv-surface"
                 style={{
                     marginTop: '16px',
-                    background: '#11151E',
-                    border: '1px solid rgba(255, 255, 255, 0.07)',
-                    borderRadius: '14px',
                     padding: '22px',
-                    color: '#64748B',
+                    color: 'var(--tv-text-faint)',
                     fontSize: '13px',
                     textAlign: 'center',
                 }}
@@ -373,13 +369,13 @@ export default function DutySchedulePanel() {
                     gap: '8px',
                     padding: '6px 8px',
                     borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.025)',
+                    background: 'var(--tv-pill-bg)',
                     borderLeft: `2.5px solid ${visual.accent}`,
                 }}
             >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
                     <Icon size={13} strokeWidth={2} style={{ color: visual.accent, flexShrink: 0 }} />
-                    <span style={{ fontSize: '11.5px', fontWeight: 500, color: '#94A3B8', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--tv-text-muted)', whiteSpace: 'nowrap' }}>
                         {visual.label}
                     </span>
                     {meta.weight > 1 && (
@@ -397,7 +393,7 @@ export default function DutySchedulePanel() {
                         </span>
                     )}
                 </div>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#F8FAFC', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--tv-text)', whiteSpace: 'nowrap' }}>
                     {memberName}
                 </span>
             </div>
@@ -408,9 +404,9 @@ export default function DutySchedulePanel() {
         width: '100%',
         padding: '8px 10px',
         borderRadius: '8px',
-        background: '#090B10',
-        color: '#F8FAFC',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
+        background: 'var(--tv-input-bg)',
+        color: 'var(--tv-text)',
+        border: '1px solid var(--tv-border-strong)',
         fontSize: '12.5px',
         outline: 'none',
     };
@@ -421,7 +417,7 @@ export default function DutySchedulePanel() {
             {alertInfo.isAlertWindow && todayDay && todayDay.assignments.length > 0 && (
                 <div
                     style={{
-                        background: 'linear-gradient(95deg, rgba(245, 158, 11, 0.16) 0%, rgba(17, 21, 30, 0.96) 55%)',
+                        background: 'var(--tv-alert-bg)',
                         border: '1px solid rgba(245, 158, 11, 0.45)',
                         borderLeft: '4px solid #F59E0B',
                         borderRadius: '14px',
@@ -431,7 +427,7 @@ export default function DutySchedulePanel() {
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: '14px',
-                        boxShadow: '0 8px 32px rgba(245, 158, 11, 0.14)',
+                        boxShadow: '0 8px 28px rgba(245, 158, 11, 0.14)',
                     }}
                 >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -445,7 +441,7 @@ export default function DutySchedulePanel() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: '#FBBF24',
+                                color: '#D97706',
                                 flexShrink: 0,
                             }}
                         >
@@ -453,7 +449,7 @@ export default function DutySchedulePanel() {
                         </div>
                         <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: '15px', fontWeight: 800, color: '#FEF3C7', letterSpacing: '-0.01em' }}>
+                                <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--tv-alert-title)', letterSpacing: '-0.01em' }}>
                                     Temizlik Zamanı
                                 </span>
                                 <span
@@ -463,14 +459,14 @@ export default function DutySchedulePanel() {
                                         padding: '2px 8px',
                                         borderRadius: '999px',
                                         background: '#F59E0B',
-                                        color: '#090B10',
+                                        color: '#0F172A',
                                         fontVariantNumeric: 'tabular-nums',
                                     }}
                                 >
                                     Kapanışa {alertInfo.minutesLeft} dk ({alertInfo.closingLabel})
                                 </span>
                             </div>
-                            <div style={{ fontSize: '12px', color: '#CBD5E1', marginTop: '2px' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--tv-text-secondary)', marginTop: '2px' }}>
                                 Bugünkü görevliler kapanış öncesinde alanlarını tamamlamalıdır.
                             </div>
                         </div>
@@ -489,19 +485,19 @@ export default function DutySchedulePanel() {
                                         gap: '6px',
                                         padding: '6px 11px',
                                         borderRadius: '8px',
-                                        background: '#0C0F16',
-                                        border: '1px solid rgba(255,255,255,0.1)',
+                                        background: 'var(--tv-surface)',
+                                        border: '1px solid var(--tv-border-strong)',
                                         fontSize: '12.5px',
                                     }}
                                 >
                                     <Icon size={13} style={{ color: v.accent }} />
-                                    <span style={{ color: '#94A3B8', fontWeight: 500 }}>{v.label}:</span>
-                                    <span style={{ color: '#FFFFFF', fontWeight: 700 }}>{a.memberName}</span>
+                                    <span style={{ color: 'var(--tv-text-muted)', fontWeight: 500 }}>{v.label}:</span>
+                                    <span style={{ color: 'var(--tv-text)', fontWeight: 700 }}>{a.memberName}</span>
                                 </div>
                             );
                         })}
                         <button className="tv-btn" onClick={toggleMute}>
-                            {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} style={{ color: '#FBBF24' }} />}
+                            {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} style={{ color: '#F59E0B' }} />}
                             <span>{soundMuted ? 'Sesi Aç' : 'Sustur'}</span>
                         </button>
                     </div>
@@ -509,19 +505,12 @@ export default function DutySchedulePanel() {
             )}
 
             {/* ─── MAIN DUTY BOARD SURFACE ─── */}
-            <div
-                style={{
-                    background: '#11151E',
-                    border: '1px solid rgba(255, 255, 255, 0.07)',
-                    borderRadius: '14px',
-                    overflow: 'hidden',
-                }}
-            >
+            <div className="tv-surface" style={{ overflow: 'hidden' }}>
                 {/* Header Bar */}
                 <div
                     style={{
                         padding: '12px 18px',
-                        borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+                        borderBottom: '1px solid var(--tv-border)',
                         display: 'flex',
                         flexWrap: 'wrap',
                         alignItems: 'center',
@@ -535,48 +524,46 @@ export default function DutySchedulePanel() {
                                 width: '28px',
                                 height: '28px',
                                 borderRadius: '8px',
-                                background: 'rgba(167, 139, 250, 0.12)',
-                                border: '1px solid rgba(167, 139, 250, 0.22)',
+                                background: 'rgba(139, 92, 246, 0.12)',
+                                border: '1px solid rgba(139, 92, 246, 0.25)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: '#A78BFA',
+                                color: '#8B5CF6',
                             }}
                         >
                             <Calendar size={15} strokeWidth={2} />
                         </div>
-                        <div>
-                            <h2 style={{ margin: 0, fontSize: '14.5px', fontWeight: 700, color: '#F8FAFC', letterSpacing: '-0.01em' }}>
-                                Servis & Atölye Nöbet Takvimi
-                            </h2>
-                        </div>
+                        <h2 style={{ margin: 0, fontSize: '14.5px', fontWeight: 700, color: 'var(--tv-text)', letterSpacing: '-0.01em' }}>
+                            Servis & Atölye Nöbet Takvimi
+                        </h2>
                         <span
                             style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '5px',
                                 fontSize: '11px',
-                                color: '#94A3B8',
-                                background: '#0C0F16',
-                                border: '1px solid rgba(255, 255, 255, 0.07)',
+                                color: 'var(--tv-text-muted)',
+                                background: 'var(--tv-card)',
+                                border: '1px solid var(--tv-border)',
                                 padding: '3px 9px',
                                 borderRadius: '999px',
                                 fontWeight: 500,
                             }}
                         >
-                            <Clock size={11} style={{ color: '#64748B' }} />
+                            <Clock size={11} style={{ color: 'var(--tv-text-faint)' }} />
                             {alertInfo.workingHoursLabel}
                         </span>
                     </div>
 
-                    {/* Controls: Week Switcher + Sound + Settings */}
+                    {/* Controls */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                         <div
                             style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                background: '#0C0F16',
-                                border: '1px solid rgba(255, 255, 255, 0.08)',
+                                background: 'var(--tv-card)',
+                                border: '1px solid var(--tv-border-strong)',
                                 borderRadius: '9px',
                                 padding: '2px',
                                 gap: '2px',
@@ -588,7 +575,7 @@ export default function DutySchedulePanel() {
                                 disabled={busyAction}
                                 style={{
                                     background: 'transparent',
-                                    color: '#CBD5E1',
+                                    color: 'var(--tv-text-secondary)',
                                     border: 'none',
                                     borderRadius: '7px',
                                     padding: '5px 8px',
@@ -604,7 +591,7 @@ export default function DutySchedulePanel() {
                                 style={{
                                     fontSize: '12px',
                                     fontWeight: 600,
-                                    color: '#F8FAFC',
+                                    color: 'var(--tv-text)',
                                     padding: '0 8px',
                                     whiteSpace: 'nowrap',
                                     fontVariantNumeric: 'tabular-nums',
@@ -618,7 +605,7 @@ export default function DutySchedulePanel() {
                                 disabled={busyAction}
                                 style={{
                                     background: 'transparent',
-                                    color: '#CBD5E1',
+                                    color: 'var(--tv-text-secondary)',
                                     border: 'none',
                                     borderRadius: '7px',
                                     padding: '5px 8px',
@@ -639,9 +626,9 @@ export default function DutySchedulePanel() {
                                 onClick={handleJumpToday}
                                 disabled={busyAction}
                                 style={{
-                                    color: '#7DD3FC',
-                                    borderColor: 'rgba(56, 189, 248, 0.3)',
-                                    background: 'rgba(56, 189, 248, 0.1)',
+                                    color: 'var(--tv-accent-sky)',
+                                    borderColor: 'rgba(14, 165, 233, 0.35)',
+                                    background: 'rgba(14, 165, 233, 0.1)',
                                 }}
                             >
                                 Bugün
@@ -656,9 +643,9 @@ export default function DutySchedulePanel() {
                             style={{ padding: '7px 9px' }}
                         >
                             {soundMuted ? (
-                                <VolumeX size={14} style={{ color: '#64748B' }} />
+                                <VolumeX size={14} style={{ color: 'var(--tv-text-faint)' }} />
                             ) : (
-                                <Volume2 size={14} style={{ color: '#FBBF24' }} />
+                                <Volume2 size={14} style={{ color: '#F59E0B' }} />
                             )}
                         </button>
 
@@ -676,22 +663,22 @@ export default function DutySchedulePanel() {
                     </div>
                 </div>
 
-                {/* ─── BENTO SUMMARY ROW (3 Refined Cards) ─── */}
+                {/* ─── BENTO SUMMARY ROW ─── */}
                 <div
                     style={{
                         display: 'grid',
                         gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
                         gap: '12px',
                         padding: '14px 18px',
-                        borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-                        background: 'rgba(9, 11, 16, 0.35)',
+                        borderBottom: '1px solid var(--tv-border)',
+                        background: 'var(--tv-surface-subtle)',
                     }}
                 >
                     {/* Card 1: Weekly Service Staff */}
                     <div
                         style={{
-                            background: '#0C0F16',
-                            border: '1px solid rgba(255, 255, 255, 0.06)',
+                            background: 'var(--tv-card)',
+                            border: '1px solid var(--tv-border)',
                             borderRadius: '12px',
                             padding: '14px 16px',
                             display: 'flex',
@@ -702,12 +689,12 @@ export default function DutySchedulePanel() {
                     >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                                <Truck size={14} style={{ color: '#38BDF8' }} strokeWidth={2} />
-                                <span style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                                <Truck size={14} style={{ color: '#0EA5E9' }} strokeWidth={2} />
+                                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--tv-text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                                     {isViewingCurrentWeek ? 'Bu Hafta Serviste' : 'Seçili Hafta Serviste'}
                                 </span>
                             </div>
-                            <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 500 }}>
+                            <span style={{ fontSize: '10.5px', color: 'var(--tv-text-faint)', fontWeight: 500 }}>
                                 Çöp & Mutfak
                             </span>
                         </div>
@@ -719,24 +706,24 @@ export default function DutySchedulePanel() {
                                         width: '36px',
                                         height: '36px',
                                         borderRadius: '10px',
-                                        background: selectedServiceMember ? 'rgba(56, 189, 248, 0.14)' : 'rgba(255,255,255,0.04)',
-                                        border: selectedServiceMember ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid rgba(255,255,255,0.07)',
+                                        background: selectedServiceMember ? 'rgba(14, 165, 233, 0.14)' : 'var(--tv-pill-bg)',
+                                        border: selectedServiceMember ? '1px solid rgba(14, 165, 233, 0.3)' : '1px solid var(--tv-border)',
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         fontSize: '14px',
                                         fontWeight: 800,
-                                        color: selectedServiceMember ? '#7DD3FC' : '#475569',
+                                        color: selectedServiceMember ? 'var(--tv-accent-sky)' : 'var(--tv-text-faint)',
                                         flexShrink: 0,
                                     }}
                                 >
                                     {selectedServiceMember ? selectedServiceMember.name.charAt(0).toUpperCase() : '?'}
                                 </div>
                                 <div style={{ minWidth: 0 }}>
-                                    <div style={{ fontSize: '20px', fontWeight: 800, color: selectedServiceMember ? '#F8FAFC' : '#64748B', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+                                    <div style={{ fontSize: '20px', fontWeight: 800, color: selectedServiceMember ? 'var(--tv-text)' : 'var(--tv-text-faint)', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
                                         {selectedServiceMember ? selectedServiceMember.name : 'Seçilmedi'}
                                     </div>
-                                    <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                                    <div style={{ fontSize: '11px', color: 'var(--tv-text-faint)', marginTop: '2px' }}>
                                         Hafta boyu aktif servis görevlisi
                                     </div>
                                 </div>
@@ -747,9 +734,9 @@ export default function DutySchedulePanel() {
                                 onChange={(e) => handleServiceChange(e.target.value)}
                                 disabled={busyAction}
                                 style={{
-                                    background: '#11151E',
-                                    color: '#E2E8F0',
-                                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                                    background: 'var(--tv-input-bg)',
+                                    color: 'var(--tv-text)',
+                                    border: '1px solid var(--tv-border-strong)',
                                     borderRadius: '8px',
                                     padding: '6px 10px',
                                     fontSize: '12px',
@@ -771,8 +758,8 @@ export default function DutySchedulePanel() {
                     {/* Card 2: Today's Assignments & Quick Attendance */}
                     <div
                         style={{
-                            background: '#0C0F16',
-                            border: '1px solid rgba(255, 255, 255, 0.06)',
+                            background: 'var(--tv-card)',
+                            border: '1px solid var(--tv-border)',
                             borderRadius: '12px',
                             padding: '14px 16px',
                             display: 'flex',
@@ -784,7 +771,7 @@ export default function DutySchedulePanel() {
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
                                 <Sparkles size={14} style={{ color: '#10B981' }} strokeWidth={2} />
-                                <span style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--tv-text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                                     Bugün · {formatShortTrDate(data.todayStr)} ({todayDay ? ISO_WEEKDAY_SHORT[todayDay.isoWeekday] : ''})
                                 </span>
                             </div>
@@ -793,8 +780,8 @@ export default function DutySchedulePanel() {
                                     style={{
                                         fontSize: '10px',
                                         fontWeight: 700,
-                                        color: '#FDA4AF',
-                                        background: 'rgba(244, 63, 94, 0.14)',
+                                        color: 'var(--tv-accent-rose)',
+                                        background: 'rgba(225, 29, 72, 0.12)',
                                         padding: '2px 7px',
                                         borderRadius: '999px',
                                     }}
@@ -805,7 +792,7 @@ export default function DutySchedulePanel() {
                         </div>
 
                         {!todayDay || !todayDay.isWorkday ? (
-                            <div style={{ fontSize: '13px', color: '#64748B', padding: '12px 0', fontWeight: 500 }}>
+                            <div style={{ fontSize: '13px', color: 'var(--tv-text-faint)', padding: '12px 0', fontWeight: 500 }}>
                                 {todayDay?.isHoliday ? `Resmi Tatil (${todayDay.holidayNote || 'Kapalı'})` : 'Pazar — Atölye Kapalı'}
                             </div>
                         ) : (
@@ -814,8 +801,8 @@ export default function DutySchedulePanel() {
                                     {todayDay.assignments.map((a) => renderDutyRow(a.task, a.memberName))}
                                 </div>
 
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', paddingTop: '6px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                                    <span style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 600, marginRight: '2px' }}>Yoklama:</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', paddingTop: '6px', borderTop: '1px solid var(--tv-border)' }}>
+                                    <span style={{ fontSize: '10.5px', color: 'var(--tv-text-faint)', fontWeight: 600, marginRight: '2px' }}>Yoklama:</span>
                                     {todayDay.memberStatuses.map((ms) => {
                                         const canQuickToggle = ms.status === 'AVAILABLE' || ms.status === 'ABSENT';
                                         const isAbsent = ms.status === 'ABSENT';
@@ -845,16 +832,16 @@ export default function DutySchedulePanel() {
                                                     borderRadius: '999px',
                                                     cursor: canQuickToggle ? 'pointer' : 'default',
                                                     border: isAbsent
-                                                        ? '1px solid rgba(244, 63, 94, 0.4)'
+                                                        ? '1px solid rgba(225, 29, 72, 0.35)'
                                                         : isOff
-                                                            ? '1px solid rgba(255, 255, 255, 0.06)'
-                                                            : '1px solid rgba(16, 185, 129, 0.25)',
+                                                            ? '1px solid var(--tv-border)'
+                                                            : '1px solid rgba(16, 185, 129, 0.3)',
                                                     background: isAbsent
-                                                        ? 'rgba(244, 63, 94, 0.14)'
+                                                        ? 'rgba(225, 29, 72, 0.12)'
                                                         : isOff
-                                                            ? 'rgba(255, 255, 255, 0.03)'
+                                                            ? 'var(--tv-pill-bg)'
                                                             : 'rgba(16, 185, 129, 0.1)',
-                                                    color: isAbsent ? '#FDA4AF' : isOff ? '#64748B' : '#A7F3D0',
+                                                    color: isAbsent ? 'var(--tv-accent-rose)' : isOff ? 'var(--tv-text-faint)' : 'var(--tv-accent-emerald)',
                                                 }}
                                             >
                                                 <span
@@ -862,7 +849,7 @@ export default function DutySchedulePanel() {
                                                         width: '5px',
                                                         height: '5px',
                                                         borderRadius: '50%',
-                                                        background: isAbsent ? '#F43F5E' : isOff ? '#475569' : '#10B981',
+                                                        background: isAbsent ? '#E11D48' : isOff ? '#94A3B8' : '#10B981',
                                                     }}
                                                 />
                                                 <span>{ms.memberName}</span>
@@ -880,8 +867,8 @@ export default function DutySchedulePanel() {
                     {/* Card 3: Monthly & Carry-Over Fairness Balance */}
                     <div
                         style={{
-                            background: '#0C0F16',
-                            border: '1px solid rgba(255, 255, 255, 0.06)',
+                            background: 'var(--tv-card)',
+                            border: '1px solid var(--tv-border)',
                             borderRadius: '12px',
                             padding: '14px 16px',
                             display: 'flex',
@@ -892,12 +879,12 @@ export default function DutySchedulePanel() {
                     >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                                <Scale size={14} style={{ color: '#A78BFA' }} strokeWidth={2} />
-                                <span style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                                <Scale size={14} style={{ color: '#8B5CF6' }} strokeWidth={2} />
+                                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--tv-text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                                     Puan Dengesi · {formatMonthYearTr(data.selectedMonthKey)}
                                 </span>
                             </div>
-                            <span style={{ fontSize: '10px', color: '#64748B' }}>Tuvalet 2x</span>
+                            <span style={{ fontSize: '10px', color: 'var(--tv-text-faint)' }}>Tuvalet 2x</span>
                         </div>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
@@ -906,12 +893,12 @@ export default function DutySchedulePanel() {
                                 return (
                                     <div key={b.memberId} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
-                                            <span style={{ fontWeight: 600, color: '#F1F5F9' }}>{b.memberName}</span>
+                                            <span style={{ fontWeight: 600, color: 'var(--tv-text)' }}>{b.memberName}</span>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontVariantNumeric: 'tabular-nums' }}>
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', color: '#FDA4AF' }} title="Bu ayki tuvalet görevi">
+                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', color: 'var(--tv-accent-rose)' }} title="Bu ayki tuvalet görevi">
                                                     <Droplets size={11} /> {b.toiletCountMonth}
                                                 </span>
-                                                <span style={{ fontWeight: 700, color: '#F8FAFC', fontSize: '12px' }}>
+                                                <span style={{ fontWeight: 700, color: 'var(--tv-text)', fontSize: '12px' }}>
                                                     {b.monthPoints}p
                                                 </span>
                                                 <span
@@ -920,7 +907,7 @@ export default function DutySchedulePanel() {
                                                         fontWeight: 700,
                                                         minWidth: '30px',
                                                         textAlign: 'right',
-                                                        color: b.carryOverDiff === 0 ? '#10B981' : b.carryOverDiff > 0 ? '#FBBF24' : '#38BDF8',
+                                                        color: b.carryOverDiff === 0 ? 'var(--tv-accent-emerald)' : b.carryOverDiff > 0 ? 'var(--tv-accent-amber)' : 'var(--tv-accent-sky)',
                                                     }}
                                                     title="Genel devreden denge farkı"
                                                 >
@@ -928,13 +915,13 @@ export default function DutySchedulePanel() {
                                                 </span>
                                             </div>
                                         </div>
-                                        <div style={{ height: '3.5px', width: '100%', borderRadius: '999px', background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+                                        <div style={{ height: '3.5px', width: '100%', borderRadius: '999px', background: 'var(--tv-bar-track)', overflow: 'hidden' }}>
                                             <div
                                                 style={{
                                                     height: '100%',
                                                     width: `${b.monthPoints > 0 ? Math.max(barPct, 8) : 0}%`,
                                                     borderRadius: '999px',
-                                                    background: 'linear-gradient(90deg, #6366F1, #38BDF8)',
+                                                    background: 'linear-gradient(90deg, #6366F1, #0EA5E9)',
                                                     transition: 'width 350ms ease',
                                                 }}
                                             />
@@ -961,8 +948,8 @@ export default function DutySchedulePanel() {
                             <div
                                 key={day.date}
                                 style={{
-                                    background: isToday ? 'rgba(56, 189, 248, 0.05)' : '#0C0F16',
-                                    border: isToday ? '1px solid rgba(56, 189, 248, 0.45)' : '1px solid rgba(255, 255, 255, 0.06)',
+                                    background: isToday ? 'var(--tv-today-bg)' : 'var(--tv-card)',
+                                    border: isToday ? '1px solid var(--tv-today-border)' : '1px solid var(--tv-border)',
                                     borderRadius: '12px',
                                     padding: '12px',
                                     display: 'flex',
@@ -974,16 +961,16 @@ export default function DutySchedulePanel() {
                                 }}
                             >
                                 {isToday && (
-                                    <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2.5px', background: '#38BDF8' }} />
+                                    <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2.5px', background: '#0EA5E9' }} />
                                 )}
 
                                 {/* Day Header */}
-                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '6px', paddingBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '6px', paddingBottom: '8px', borderBottom: '1px solid var(--tv-border)' }}>
                                     <div>
-                                        <div style={{ fontSize: '13px', fontWeight: 700, color: isToday ? '#7DD3FC' : '#F8FAFC', letterSpacing: '-0.01em' }}>
+                                        <div style={{ fontSize: '13px', fontWeight: 700, color: isToday ? 'var(--tv-accent-sky)' : 'var(--tv-text)', letterSpacing: '-0.01em' }}>
                                             {ISO_WEEKDAY_LABELS[day.isoWeekday]}
                                         </div>
-                                        <div style={{ fontSize: '11px', color: '#64748B', marginTop: '1px', fontVariantNumeric: 'tabular-nums' }}>
+                                        <div style={{ fontSize: '11px', color: 'var(--tv-text-faint)', marginTop: '1px', fontVariantNumeric: 'tabular-nums' }}>
                                             {formatShortTrDate(day.date)} · {day.isoWeekday === 6 ? '17:00' : '18:00'}
                                         </div>
                                     </div>
@@ -994,8 +981,8 @@ export default function DutySchedulePanel() {
                                                 fontWeight: 700,
                                                 padding: '2px 7px',
                                                 borderRadius: '999px',
-                                                background: 'rgba(56, 189, 248, 0.16)',
-                                                color: '#7DD3FC',
+                                                background: 'rgba(14, 165, 233, 0.16)',
+                                                color: 'var(--tv-accent-sky)',
                                                 letterSpacing: '0.04em',
                                             }}
                                         >
@@ -1006,16 +993,16 @@ export default function DutySchedulePanel() {
 
                                 {/* Task List */}
                                 {day.isHoliday ? (
-                                    <div style={{ padding: '20px 6px', textAlign: 'center', color: '#FBBF24', fontSize: '12px', fontWeight: 600 }}>
+                                    <div style={{ padding: '20px 6px', textAlign: 'center', color: 'var(--tv-accent-amber)', fontSize: '12px', fontWeight: 600 }}>
                                         Resmi Tatil
                                         {day.holidayNote && (
-                                            <div style={{ fontSize: '11px', color: '#64748B', marginTop: '3px', fontWeight: 400 }}>
+                                            <div style={{ fontSize: '11px', color: 'var(--tv-text-faint)', marginTop: '3px', fontWeight: 400 }}>
                                                 {day.holidayNote}
                                             </div>
                                         )}
                                     </div>
                                 ) : day.assignments.length === 0 ? (
-                                    <div style={{ padding: '20px 6px', textAlign: 'center', color: '#475569', fontSize: '11.5px' }}>
+                                    <div style={{ padding: '20px 6px', textAlign: 'center', color: 'var(--tv-text-faint)', fontSize: '11.5px' }}>
                                         Mevcut personel yok
                                     </div>
                                 ) : (
@@ -1026,7 +1013,7 @@ export default function DutySchedulePanel() {
 
                                 {/* Subtle Attendance Chips */}
                                 {!day.isHoliday && (
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', paddingTop: '8px', borderTop: '1px solid var(--tv-border)' }}>
                                         {day.memberStatuses.map((ms) => {
                                             const canToggle = ms.status === 'AVAILABLE' || ms.status === 'ABSENT';
                                             const isAbsent = ms.status === 'ABSENT';
@@ -1057,27 +1044,28 @@ export default function DutySchedulePanel() {
                                                         borderRadius: '999px',
                                                         cursor: canToggle ? 'pointer' : 'default',
                                                         border: isAbsent
-                                                            ? '1px solid rgba(244, 63, 94, 0.35)'
+                                                            ? '1px solid rgba(225, 29, 72, 0.35)'
                                                             : isAnnual
                                                                 ? '1px solid rgba(245, 158, 11, 0.35)'
-                                                                : '1px solid rgba(255, 255, 255, 0.06)',
+                                                                : '1px solid var(--tv-border)',
                                                         background: isAbsent
-                                                            ? 'rgba(244, 63, 94, 0.14)'
+                                                            ? 'rgba(225, 29, 72, 0.12)'
                                                             : isAnnual
                                                                 ? 'rgba(245, 158, 11, 0.12)'
-                                                                : 'rgba(255, 255, 255, 0.03)',
+                                                                : 'var(--tv-pill-bg)',
                                                         color: isAbsent
-                                                            ? '#FDA4AF'
+                                                            ? 'var(--tv-accent-rose)'
                                                             : isAnnual
-                                                                ? '#FCD34D'
+                                                                ? 'var(--tv-accent-amber)'
                                                                 : isWeeklyOff
-                                                                    ? '#475569'
-                                                                    : '#CBD5E1',
+                                                                    ? 'var(--tv-text-faint)'
+                                                                    : 'var(--tv-text-secondary)',
+                                                        opacity: isWeeklyOff ? 0.6 : 1,
                                                         textDecoration: isAbsent || isWeeklyOff || isAnnual ? 'line-through' : 'none',
                                                     }}
                                                 >
                                                     {ms.isOnService && ms.status === 'AVAILABLE' && (
-                                                        <Truck size={10} style={{ color: '#38BDF8' }} />
+                                                        <Truck size={10} style={{ color: '#0EA5E9' }} />
                                                     )}
                                                     <span>{ms.memberName}</span>
                                                 </button>
@@ -1098,7 +1086,7 @@ export default function DutySchedulePanel() {
                     style={{
                         position: 'fixed',
                         inset: 0,
-                        background: 'rgba(0, 0, 0, 0.72)',
+                        background: 'rgba(15, 23, 42, 0.65)',
                         backdropFilter: 'blur(6px)',
                         zIndex: 9999,
                         display: 'flex',
@@ -1114,19 +1102,19 @@ export default function DutySchedulePanel() {
                             maxWidth: '680px',
                             maxHeight: '90vh',
                             overflowY: 'auto',
-                            background: '#11151E',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                            background: 'var(--tv-surface)',
+                            border: '1px solid var(--tv-border-strong)',
                             borderRadius: '16px',
-                            color: '#F8FAFC',
-                            boxShadow: '0 24px 64px rgba(0, 0, 0, 0.6)',
+                            color: 'var(--tv-text)',
+                            boxShadow: '0 24px 64px rgba(0, 0, 0, 0.35)',
                         }}
                     >
-                        <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--tv-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <div>
                                 <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700, letterSpacing: '-0.01em' }}>
                                     Nöbet, İzin & Tatil Yönetimi
                                 </h3>
-                                <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748B' }}>
+                                <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--tv-text-faint)' }}>
                                     Yapılan değişiklikler takvimi ve puan dengesini anında günceller.
                                 </p>
                             </div>
@@ -1134,9 +1122,9 @@ export default function DutySchedulePanel() {
                                 type="button"
                                 onClick={() => setShowModal(false)}
                                 style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.08)',
-                                    color: '#94A3B8',
+                                    background: 'var(--tv-pill-bg)',
+                                    border: '1px solid var(--tv-border-strong)',
+                                    color: 'var(--tv-text-muted)',
                                     borderRadius: '8px',
                                     width: '30px',
                                     height: '30px',
@@ -1155,8 +1143,8 @@ export default function DutySchedulePanel() {
                             <div
                                 style={{
                                     display: 'inline-flex',
-                                    background: '#090B10',
-                                    border: '1px solid rgba(255,255,255,0.07)',
+                                    background: 'var(--tv-card)',
+                                    border: '1px solid var(--tv-border)',
                                     borderRadius: '10px',
                                     padding: '3px',
                                     gap: '3px',
@@ -1169,14 +1157,15 @@ export default function DutySchedulePanel() {
                                         padding: '7px 14px',
                                         borderRadius: '7px',
                                         border: 'none',
-                                        background: modalTab === 'EXCEPTIONS' ? '#1E2534' : 'transparent',
-                                        color: modalTab === 'EXCEPTIONS' ? '#F8FAFC' : '#64748B',
+                                        background: modalTab === 'EXCEPTIONS' ? 'var(--tv-pill-active)' : 'transparent',
+                                        color: modalTab === 'EXCEPTIONS' ? 'var(--tv-text)' : 'var(--tv-text-muted)',
                                         fontWeight: 600,
                                         fontSize: '12.5px',
                                         cursor: 'pointer',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         gap: '6px',
+                                        boxShadow: modalTab === 'EXCEPTIONS' ? 'var(--tv-shadow)' : 'none',
                                     }}
                                 >
                                     <Palmtree size={13} /> Yıllık İzin & Tatiller
@@ -1188,14 +1177,15 @@ export default function DutySchedulePanel() {
                                         padding: '7px 14px',
                                         borderRadius: '7px',
                                         border: 'none',
-                                        background: modalTab === 'TEAM' ? '#1E2534' : 'transparent',
-                                        color: modalTab === 'TEAM' ? '#F8FAFC' : '#64748B',
+                                        background: modalTab === 'TEAM' ? 'var(--tv-pill-active)' : 'transparent',
+                                        color: modalTab === 'TEAM' ? 'var(--tv-text)' : 'var(--tv-text-muted)',
                                         fontWeight: 600,
                                         fontSize: '12.5px',
                                         cursor: 'pointer',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         gap: '6px',
+                                        boxShadow: modalTab === 'TEAM' ? 'var(--tv-shadow)' : 'none',
                                     }}
                                 >
                                     <SlidersHorizontal size={13} /> Ekip & Sabit İzinler
@@ -1205,7 +1195,7 @@ export default function DutySchedulePanel() {
 
                         <div style={{ padding: '16px 20px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                             {modalError && (
-                                <div style={{ padding: '9px 12px', borderRadius: '8px', background: 'rgba(244, 63, 94, 0.14)', border: '1px solid rgba(244, 63, 94, 0.35)', color: '#FDA4AF', fontSize: '12.5px' }}>
+                                <div style={{ padding: '9px 12px', borderRadius: '8px', background: 'rgba(225, 29, 72, 0.12)', border: '1px solid rgba(225, 29, 72, 0.35)', color: 'var(--tv-accent-rose)', fontSize: '12.5px' }}>
                                     {modalError}
                                 </div>
                             )}
@@ -1215,8 +1205,8 @@ export default function DutySchedulePanel() {
                                     <form
                                         onSubmit={handleCreateException}
                                         style={{
-                                            background: '#0C0F16',
-                                            border: '1px solid rgba(255,255,255,0.07)',
+                                            background: 'var(--tv-card)',
+                                            border: '1px solid var(--tv-border)',
                                             borderRadius: '12px',
                                             padding: '14px',
                                             display: 'flex',
@@ -1224,13 +1214,13 @@ export default function DutySchedulePanel() {
                                             gap: '10px',
                                         }}
                                     >
-                                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#CBD5E1' }}>
+                                        <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--tv-text-secondary)' }}>
                                             Yeni İzin, Devamsızlık veya Resmi Tatil Ekle
                                         </div>
 
                                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
                                             <div>
-                                                <label style={{ display: 'block', fontSize: '11px', color: '#64748B', marginBottom: '4px', fontWeight: 600 }}>Tür</label>
+                                                <label style={{ display: 'block', fontSize: '11px', color: 'var(--tv-text-faint)', marginBottom: '4px', fontWeight: 600 }}>Tür</label>
                                                 <select value={excType} onChange={(e) => setExcType(e.target.value as any)} style={inputStyle}>
                                                     <option value="ANNUAL_LEAVE">Yıllık İzin</option>
                                                     <option value="ABSENT">Gelmedi (Manuel)</option>
@@ -1240,7 +1230,7 @@ export default function DutySchedulePanel() {
 
                                             {excType !== 'HOLIDAY' && (
                                                 <div>
-                                                    <label style={{ display: 'block', fontSize: '11px', color: '#64748B', marginBottom: '4px', fontWeight: 600 }}>Kişi</label>
+                                                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--tv-text-faint)', marginBottom: '4px', fontWeight: 600 }}>Kişi</label>
                                                     <select value={excMemberId} onChange={(e) => setExcMemberId(e.target.value)} style={inputStyle}>
                                                         {activeMembers.map((m) => (
                                                             <option key={m.id} value={m.id}>{m.name}</option>
@@ -1250,7 +1240,7 @@ export default function DutySchedulePanel() {
                                             )}
 
                                             <div>
-                                                <label style={{ display: 'block', fontSize: '11px', color: '#64748B', marginBottom: '4px', fontWeight: 600 }}>Başlangıç</label>
+                                                <label style={{ display: 'block', fontSize: '11px', color: 'var(--tv-text-faint)', marginBottom: '4px', fontWeight: 600 }}>Başlangıç</label>
                                                 <input
                                                     type="date"
                                                     required
@@ -1264,7 +1254,7 @@ export default function DutySchedulePanel() {
                                             </div>
 
                                             <div>
-                                                <label style={{ display: 'block', fontSize: '11px', color: '#64748B', marginBottom: '4px', fontWeight: 600 }}>Bitiş</label>
+                                                <label style={{ display: 'block', fontSize: '11px', color: 'var(--tv-text-faint)', marginBottom: '4px', fontWeight: 600 }}>Bitiş</label>
                                                 <input
                                                     type="date"
                                                     required
@@ -1305,11 +1295,11 @@ export default function DutySchedulePanel() {
                                     </form>
 
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                                        <div style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--tv-text-faint)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                                             Kayıtlı İzin & Tatiller ({data.exceptions.length})
                                         </div>
                                         {data.exceptions.length === 0 ? (
-                                            <div style={{ padding: '18px', textAlign: 'center', color: '#475569', fontSize: '12.5px', background: '#0C0F16', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                            <div style={{ padding: '18px', textAlign: 'center', color: 'var(--tv-text-faint)', fontSize: '12.5px', background: 'var(--tv-card)', borderRadius: '10px', border: '1px solid var(--tv-border)' }}>
                                                 Henüz kayıtlı izin veya tatil bulunmuyor.
                                             </div>
                                         ) : (
@@ -1323,8 +1313,8 @@ export default function DutySchedulePanel() {
                                                         gap: '8px',
                                                         padding: '9px 12px',
                                                         borderRadius: '10px',
-                                                        background: '#0C0F16',
-                                                        border: '1px solid rgba(255,255,255,0.06)',
+                                                        background: 'var(--tv-card)',
+                                                        border: '1px solid var(--tv-border)',
                                                         fontSize: '12px',
                                                     }}
                                                 >
@@ -1335,26 +1325,26 @@ export default function DutySchedulePanel() {
                                                                 fontWeight: 700,
                                                                 padding: '2px 7px',
                                                                 borderRadius: '5px',
-                                                                background: e.type === 'HOLIDAY' ? 'rgba(245, 158, 11, 0.14)' : e.type === 'ANNUAL_LEAVE' ? 'rgba(56, 189, 248, 0.14)' : 'rgba(244, 63, 94, 0.14)',
-                                                                color: e.type === 'HOLIDAY' ? '#FCD34D' : e.type === 'ANNUAL_LEAVE' ? '#7DD3FC' : '#FDA4AF',
+                                                                background: e.type === 'HOLIDAY' ? 'rgba(245, 158, 11, 0.14)' : e.type === 'ANNUAL_LEAVE' ? 'rgba(14, 165, 233, 0.14)' : 'rgba(225, 29, 72, 0.14)',
+                                                                color: e.type === 'HOLIDAY' ? 'var(--tv-accent-amber)' : e.type === 'ANNUAL_LEAVE' ? 'var(--tv-accent-sky)' : 'var(--tv-accent-rose)',
                                                             }}
                                                         >
                                                             {e.type === 'HOLIDAY' ? 'Resmi Tatil' : e.type === 'ANNUAL_LEAVE' ? 'Yıllık İzin' : 'Gelmedi'}
                                                         </span>
-                                                        {e.memberName && <span style={{ fontWeight: 700, color: '#F8FAFC' }}>{e.memberName}</span>}
-                                                        <span style={{ color: '#94A3B8', fontVariantNumeric: 'tabular-nums', fontSize: '11.5px' }}>
+                                                        {e.memberName && <span style={{ fontWeight: 700, color: 'var(--tv-text)' }}>{e.memberName}</span>}
+                                                        <span style={{ color: 'var(--tv-text-muted)', fontVariantNumeric: 'tabular-nums', fontSize: '11.5px' }}>
                                                             {e.startDate === e.endDate ? e.startDate : `${e.startDate} → ${e.endDate}`}
                                                         </span>
-                                                        {e.note && <span style={{ color: '#64748B' }}>· {e.note}</span>}
+                                                        {e.note && <span style={{ color: 'var(--tv-text-faint)' }}>· {e.note}</span>}
                                                     </div>
                                                     <button
                                                         type="button"
                                                         disabled={busyAction}
                                                         onClick={() => handleRemoveException(e.id)}
                                                         style={{
-                                                            background: 'rgba(244, 63, 94, 0.12)',
-                                                            color: '#FDA4AF',
-                                                            border: '1px solid rgba(244, 63, 94, 0.28)',
+                                                            background: 'rgba(225, 29, 72, 0.1)',
+                                                            color: 'var(--tv-accent-rose)',
+                                                            border: '1px solid rgba(225, 29, 72, 0.25)',
                                                             borderRadius: '6px',
                                                             padding: '4px 8px',
                                                             fontSize: '11px',
@@ -1381,8 +1371,8 @@ export default function DutySchedulePanel() {
                                                 style={{
                                                     padding: '10px 14px',
                                                     borderRadius: '10px',
-                                                    background: '#0C0F16',
-                                                    border: '1px solid rgba(255,255,255,0.06)',
+                                                    background: 'var(--tv-card)',
+                                                    border: '1px solid var(--tv-border)',
                                                     display: 'flex',
                                                     flexWrap: 'wrap',
                                                     alignItems: 'center',
@@ -1390,9 +1380,9 @@ export default function DutySchedulePanel() {
                                                     gap: '10px',
                                                 }}
                                             >
-                                                <div style={{ fontWeight: 700, fontSize: '13.5px', minWidth: '88px', color: '#F8FAFC' }}>{m.name}</div>
+                                                <div style={{ fontWeight: 700, fontSize: '13.5px', minWidth: '88px', color: 'var(--tv-text)' }}>{m.name}</div>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                                                    <span style={{ fontSize: '11px', color: '#64748B', marginRight: '2px' }}>Sabit Yok:</span>
+                                                    <span style={{ fontSize: '11px', color: 'var(--tv-text-faint)', marginRight: '2px' }}>Sabit Yok:</span>
                                                     {[1, 2, 3, 4, 5, 6].map((dayNum) => {
                                                         const isOff = m.weeklyOffDays.includes(dayNum);
                                                         return (
@@ -1407,9 +1397,9 @@ export default function DutySchedulePanel() {
                                                                     fontSize: '11px',
                                                                     fontWeight: 600,
                                                                     cursor: 'pointer',
-                                                                    border: isOff ? '1px solid rgba(244, 63, 94, 0.45)' : '1px solid rgba(255,255,255,0.08)',
-                                                                    background: isOff ? 'rgba(244, 63, 94, 0.16)' : '#11151E',
-                                                                    color: isOff ? '#FDA4AF' : '#94A3B8',
+                                                                    border: isOff ? '1px solid rgba(225, 29, 72, 0.45)' : '1px solid var(--tv-border-strong)',
+                                                                    background: isOff ? 'rgba(225, 29, 72, 0.14)' : 'var(--tv-surface)',
+                                                                    color: isOff ? 'var(--tv-accent-rose)' : 'var(--tv-text-muted)',
                                                                 }}
                                                             >
                                                                 {ISO_WEEKDAY_SHORT[dayNum]}
@@ -1423,8 +1413,8 @@ export default function DutySchedulePanel() {
                                                     onClick={() => handleDeleteMember(m.id, m.name)}
                                                     style={{
                                                         background: 'transparent',
-                                                        border: '1px solid rgba(244, 63, 94, 0.25)',
-                                                        color: '#FDA4AF',
+                                                        border: '1px solid rgba(225, 29, 72, 0.25)',
+                                                        color: 'var(--tv-accent-rose)',
                                                         borderRadius: '6px',
                                                         padding: '5px 7px',
                                                         cursor: 'pointer',
@@ -1443,14 +1433,14 @@ export default function DutySchedulePanel() {
                                         style={{
                                             padding: '14px',
                                             borderRadius: '12px',
-                                            background: '#0C0F16',
-                                            border: '1px solid rgba(255,255,255,0.07)',
+                                            background: 'var(--tv-card)',
+                                            border: '1px solid var(--tv-border)',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             gap: '10px',
                                         }}
                                     >
-                                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#CBD5E1' }}>Yeni Kişi Ekle</div>
+                                        <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--tv-text-secondary)' }}>Yeni Kişi Ekle</div>
                                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                                             <input
                                                 type="text"
@@ -1461,7 +1451,7 @@ export default function DutySchedulePanel() {
                                                 style={{ ...inputStyle, flex: '1 1 160px', width: 'auto' }}
                                             />
                                             <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                                                <span style={{ fontSize: '11px', color: '#64748B' }}>Yok:</span>
+                                                <span style={{ fontSize: '11px', color: 'var(--tv-text-faint)' }}>Yok:</span>
                                                 {[1, 2, 3, 4, 5, 6].map((dayNum) => {
                                                     const checked = newMemberOffDays.includes(dayNum);
                                                     return (
@@ -1479,9 +1469,9 @@ export default function DutySchedulePanel() {
                                                                 fontSize: '11px',
                                                                 fontWeight: 600,
                                                                 cursor: 'pointer',
-                                                                border: checked ? '1px solid rgba(244, 63, 94, 0.45)' : '1px solid rgba(255,255,255,0.08)',
-                                                                background: checked ? 'rgba(244, 63, 94, 0.16)' : '#11151E',
-                                                                color: checked ? '#FDA4AF' : '#94A3B8',
+                                                                border: checked ? '1px solid rgba(225, 29, 72, 0.45)' : '1px solid var(--tv-border-strong)',
+                                                                background: checked ? 'rgba(225, 29, 72, 0.14)' : 'var(--tv-surface)',
+                                                                color: checked ? 'var(--tv-accent-rose)' : 'var(--tv-text-muted)',
                                                             }}
                                                         >
                                                             {ISO_WEEKDAY_SHORT[dayNum]}
@@ -1511,12 +1501,12 @@ export default function DutySchedulePanel() {
                                         </div>
                                     </form>
 
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-                                        <span style={{ fontSize: '11.5px', color: '#64748B' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid var(--tv-border)' }}>
+                                        <span style={{ fontSize: '11.5px', color: 'var(--tv-text-faint)' }}>
                                             Kapanıştan 30 dk önce (Hafta içi 17:30, Cumartesi 16:30) sesli uyarı çalar.
                                         </span>
                                         <button type="button" className="tv-btn" onClick={playAlertChime}>
-                                            <Volume2 size={14} style={{ color: '#FBBF24' }} />
+                                            <Volume2 size={14} style={{ color: '#F59E0B' }} />
                                             <span>Sesi Test Et</span>
                                         </button>
                                     </div>
