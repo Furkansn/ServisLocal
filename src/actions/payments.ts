@@ -30,7 +30,7 @@ export async function addPayment(data: {
         throw new Error('Fiş Dolar ($) cinsindedir. Ödeme alabilmek için lütfen önce fişi güncel kurdan TL tutarına çeviriniz.');
     }
 
-    return prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
         const isElectronic = data.method !== 'CASH';
         const payment = await tx.payment.create({
             data: {
@@ -70,6 +70,10 @@ export async function addPayment(data: {
             amount: Number(payment.amount),
         };
     });
+
+    revalidatePath(`/tickets/${data.ticketId}`);
+    revalidatePath('/collections');
+    return result;
 }
 
 // ─── Close Ticket ────────────────────────────────────────

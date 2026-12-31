@@ -21,6 +21,7 @@ import { AccountType } from '@prisma/client';
 import { formatCurrency, formatDateTime, formatDate, REQUEST_TYPE_LABELS } from '@/lib/constants';
 import { exportCollectionsToExcel } from '@/lib/exportCollectionsExcel';
 import { useCollectionsPermissions } from '@/hooks/useModulePermission';
+import TakePaymentModal from '@/components/collections/TakePaymentModal';
 
 const MONTH_NAMES = [
     'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -31,6 +32,7 @@ export default function CollectionsPage() {
     const { data: session } = useSession();
     const currentUserId = (session?.user as any)?.id || '';
     const {
+        canEdit,
         canManageExpenses,
         canAddExpense,
         canManageTransfers,
@@ -86,6 +88,9 @@ export default function CollectionsPage() {
         if (!data?.accountSummaries) return 0;
         return data.accountSummaries.reduce((sum: number, accSummary: any) => sum + (Number(accSummary.currentBalance) || 0), 0);
     }, [data?.accountSummaries]);
+
+    // Take Payment Modal state
+    const [showTakePaymentModal, setShowTakePaymentModal] = useState(false);
 
     // Expense modal state
     const [showExpenseModal, setShowExpenseModal] = useState(false);
@@ -410,8 +415,22 @@ export default function CollectionsPage() {
                     </div>
                 </div>
 
-                {(canExportExcel || canAddExpense || canCreateTransfer || canManageAccounts) && (
+                {(canEdit || canExportExcel || canAddExpense || canCreateTransfer || canManageAccounts) && (
                     <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                        {canEdit && (
+                            <button
+                                className="btn btn-primary btn-sm"
+                                onClick={() => setShowTakePaymentModal(true)}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    fontWeight: 700,
+                                }}
+                            >
+                                💳 Ödeme Al
+                            </button>
+                        )}
                         {canExportExcel && (
                             <button
                                 className="btn btn-primary btn-sm"
@@ -1777,6 +1796,13 @@ export default function CollectionsPage() {
                     </div>
                 </div>
             )}
+
+            <TakePaymentModal
+                isOpen={showTakePaymentModal}
+                accounts={data?.accounts || []}
+                onClose={() => setShowTakePaymentModal(false)}
+                onPaymentSuccess={() => loadData(false)}
+            />
         </div>
     );
 }

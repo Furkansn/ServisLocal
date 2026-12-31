@@ -4,7 +4,7 @@ import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { AccountType, AuditAction } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
-import { requireCollectionsFeature } from '@/lib/server-permissions';
+import { requireCollectionsFeature, requireModuleView } from '@/lib/server-permissions';
 
 // Ensure default accounts exist
 export async function getAccounts() {
@@ -700,5 +700,184 @@ export async function logCashBalancesToggle(opened: boolean) {
         console.error('AuditLog error for cash balances toggle:', e);
         return { success: false };
     }
+}
+
+export interface UnpaidTicketItem {
+    id: string;
+    ticketNo: string;
+    status: string;
+    requestType: string;
+    brandName: string;
+    model: string;
+    currency: string;
+    repairPrice: number;
+    totalAmount: number;
+    paidAmount: number;
+    remaining: number;
+    createdAt: string;
+}
+
+export interface UnpaidPartyItem {
+    key: string;
+    id: string;
+    type: 'CUSTOMER' | 'REPAIRER';
+    name: string;
+    phone: string;
+    unpaidCount: number;
+    totalRemaining: number;
+    hasUsdTickets: boolean;
+    latestTicketAt: string | null;
+    tickets: UnpaidTicketItem[];
+}
+
+export async function getUnpaidTicketsForCollections(): Promise<{ parties: UnpaidPartyItem[] }> {
+    await requireModuleView('collections');
+
+    const [tickets, customers, repairers] = await Promise.all([
+        prisma.repairTicket.findMany({
+            where: {
+                status: { notIn: ['IPTAL', 'IADE'] },
+                closedWithoutPayment: false,
+            },
+            select: {
+                id: true,
+                ticketNo: true,
+                status: true,
+                requestType: true,
+                customerType: true,
+                customerId: true,
+                repairerId: true,
+                model: true,
+                currency: true,
+                repairPrice: true,
+                totalAmount: true,
+                paidAmount: true,
+                createdAt: true,
+                brand: { select: { name: true } },
+                customer: { select: { id: true, name: true, phone: true } },
+                repairer: { select: { id: true, name: true, phone: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+        }),
+        prisma.customer.findMany({
+            select: { id: true, name: true, phone: true },
+            orderBy: { name: 'asc' },
+        }),
+        prisma.repairer.findMany({
+            select: { id: true, name: true, phone: true },
+            orderBy: { name: 'asc' },
+        }),
+    ]);
+
+    const partyMap = new Map<string, UnpaidPartyItem>();
+
+    for (const c of customers) {
+        const key = `CUSTOMER:${c.id}`;
+        partyMap.set(key, {
+            key,
+            id: c.id,
+            type: 'CUSTOMER',
+            name: c.name,
+            phone: c.phone || '',
+            unpaidCount: 0,
+            totalRemaining: 0,
+            hasUsdTickets: false,
+            latestTicketAt: null,
+            tickets: [],
+        });
+    }
+
+    for (const r of repairers) {
+        const key = `REPAIRER:${r.id}`;
+        partyMap.set(key, {
+            key,
+            id: r.id,
+            type: 'REPAIRER',
+            name: r.name,
+            phone: r.phone || '',
+            unpaidCount: 0,
+            totalRemaining: 0,
+            hasUsdTickets: false,
+            latestTicketAt: null,
+            tickets: [],
+        });
+    }
+
+    for (const t of tickets) {
+        const total = Number(t.totalAmount || 0);
+        const repairPrice = Number(t.repairPrice || 0);
+        const paid = Number(t.paidAmount || 0);
+        const isUsdRepairer = t.customerType === 'REPAIRER' && t.currency === 'USD';
+        const effectiveTotal = isUsdRepairer ? Math.max(total, repairPrice) : total;
+        const remaining = Math.round((effectiveTotal - paid) * 100) / 100;
+
+        if (remaining <= 0.009) continue;
+
+        const isRepairer = t.customerType === 'REPAIRER' && t.repairerId;
+        const key = isRepairer
+            ? `REPAIRER:${t.repairerId}`
+            : t.customerId
+            ? `CUSTOMER:${t.customerId}`
+            : null;
+        if (!key) continue;
+
+        let party = partyMap.get(key);
+        if (!party) {
+            const name = isRepairer ? (t.repairer?.name || 'Bilinmeyen Tamirci') : (t.customer?.name || 'Bilinmeyen Müşteri');
+            const phone = isRepairer ? (t.repairer?.phone || '') : (t.customer?.phone || '');
+            party = {
+                key,
+                id: isRepairer ? t.repairerId! : t.customerId!,
+                type: isRepairer ? 'REPAIRER' : 'CUSTOMER',
+                name,
+                phone,
+                unpaidCount: 0,
+                totalRemaining: 0,
+                hasUsdTickets: false,
+                latestTicketAt: null,
+                tickets: [],
+            };
+            partyMap.set(key, party);
+        }
+
+        const createdIso = t.createdAt.toISOString();
+        party.tickets.push({
+            id: t.id,
+            ticketNo: t.ticketNo,
+            status: t.status,
+            requestType: t.requestType,
+            brandName: t.brand?.name || '',
+            model: t.model || '',
+            currency: t.currency || 'TRY',
+            repairPrice,
+            totalAmount: total,
+            paidAmount: paid,
+            remaining,
+            createdAt: createdIso,
+        });
+        party.unpaidCount += 1;
+        if (!isUsdRepairer) {
+            party.totalRemaining = Math.round((party.totalRemaining + remaining) * 100) / 100;
+        } else {
+            party.hasUsdTickets = true;
+        }
+        if (!party.latestTicketAt || createdIso > party.latestTicketAt) {
+            party.latestTicketAt = createdIso;
+        }
+    }
+
+    const parties = Array.from(partyMap.values()).sort((a, b) => {
+        if (a.unpaidCount > 0 && b.unpaidCount === 0) return -1;
+        if (a.unpaidCount === 0 && b.unpaidCount > 0) return 1;
+        if (a.unpaidCount > 0 && b.unpaidCount > 0) {
+            if (a.latestTicketAt && b.latestTicketAt && a.latestTicketAt !== b.latestTicketAt) {
+                return b.latestTicketAt.localeCompare(a.latestTicketAt);
+            }
+            return b.totalRemaining - a.totalRemaining;
+        }
+        return a.name.localeCompare(b.name, 'tr');
+    });
+
+    return { parties };
 }
 
