@@ -1,6 +1,17 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import {
+    RefreshCw,
+    Maximize2,
+    Minimize2,
+    Clock,
+    CheckCircle2,
+    Wrench,
+    Users,
+    MonitorPlay,
+    AlertCircle,
+} from 'lucide-react';
 import { getTvDisplayData } from '@/actions/tv-display';
 import { STATUS_LABELS, STATUS_COLORS } from '@/lib/state-machine';
 import { REQUEST_TYPE_LABELS, formatDate } from '@/lib/constants';
@@ -10,27 +21,28 @@ type TvData = Awaited<ReturnType<typeof getTvDisplayData>>;
 
 export default function TVDisplayPage() {
     const [data, setData] = useState<TvData | null>(null);
-    const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const [timeStr, setTimeStr] = useState('');
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [loading, setLoading] = useState(true);
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (manual = false) => {
+        if (manual) setIsRefreshing(true);
         try {
             const result = await getTvDisplayData();
             setData(result);
-            setLastUpdated(new Date());
         } catch (err) {
             console.error('TV Display load error:', err);
         } finally {
             setLoading(false);
+            if (manual) setTimeout(() => setIsRefreshing(false), 300);
         }
     }, []);
 
     // Initial load + 10s auto-refresh
     useEffect(() => {
         loadData();
-        const interval = setInterval(loadData, 10000);
+        const interval = setInterval(() => loadData(false), 10000);
         return () => clearInterval(interval);
     }, [loadData]);
 
@@ -38,7 +50,7 @@ export default function TVDisplayPage() {
     useEffect(() => {
         const updateClock = () => {
             const now = new Date();
-            setTimeStr(now.toLocaleTimeString('tr-TR'));
+            setTimeStr(now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
         };
         updateClock();
         const timer = setInterval(updateClock, 1000);
@@ -49,261 +61,354 @@ export default function TVDisplayPage() {
     const toggleFullscreen = () => {
         const el = document.getElementById('tv-display-root') || document.documentElement;
         if (!document.fullscreenElement) {
-            el.requestFullscreen().then(() => setIsFullscreen(true)).catch(e => console.error(e));
+            el.requestFullscreen().then(() => setIsFullscreen(true)).catch((e) => console.error(e));
         } else {
-            document.exitFullscreen().then(() => setIsFullscreen(false)).catch(e => console.error(e));
+            document.exitFullscreen().then(() => setIsFullscreen(false)).catch((e) => console.error(e));
         }
     };
 
     useEffect(() => {
-        const handleFsChange = () => {
-            setIsFullscreen(Boolean(document.fullscreenElement));
-        };
+        const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
         document.addEventListener('fullscreenchange', handleFsChange);
         return () => document.removeEventListener('fullscreenchange', handleFsChange);
     }, []);
 
     if (loading && !data) {
         return (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '80vh', gap: '16px' }}>
-                <div className="spinner" style={{ width: '48px', height: '48px' }} />
-                <div style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-secondary)' }}>Cihaz Takip Listesi Yükleniyor...</div>
+            <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: '100vh',
+                background: '#090B10',
+                gap: '14px',
+            }}>
+                <div className="spinner" style={{ width: '40px', height: '40px' }} />
+                <div style={{ fontSize: '14px', fontWeight: 500, color: '#94A3B8', letterSpacing: '0.02em' }}>
+                    Atölye takip ekranı hazırlanıyor...
+                </div>
             </div>
         );
     }
 
     const todayFormatted = data?.todayDateStr ? formatDate(new Date(data.todayDateStr)) : formatDate(new Date());
+    const maxTechCount = Math.max(1, ...(data?.technicianStats || []).map((t) => t.completedCount));
 
     return (
-        <div id="tv-display-root" className="tv-display-container" style={{
-            minHeight: '100vh',
-            background: '#0f172a',
-            color: '#f8fafc',
-            fontFamily: 'Inter, system-ui, sans-serif',
-            padding: '16px 20px',
-            boxSizing: 'border-box',
-            width: '100%',
-            overflowX: 'hidden',
-        }}>
-            {/* Minimal Header */}
-            <header style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                background: '#1e293b',
-                padding: '14px 20px',
-                borderRadius: '12px',
-                border: '1px solid #334155',
-                marginBottom: '16px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
-            }}>
-                {/* Logo & Title */}
+        <div
+            id="tv-display-root"
+            className="tv-display-container"
+            style={{
+                minHeight: '100vh',
+                background: 'radial-gradient(ellipse 90% 45% at 50% -10%, rgba(56, 189, 248, 0.08), transparent 65%), #090B10',
+                color: '#F1F5F9',
+                fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+                padding: '18px 22px 28px',
+                boxSizing: 'border-box',
+                width: '100%',
+                overflowX: 'hidden',
+            }}
+        >
+            <style>{`
+                @keyframes tvLivePulse {
+                    0%, 100% { opacity: 1; transform: scale(1); }
+                    50% { opacity: 0.4; transform: scale(0.85); }
+                }
+                @keyframes tvSpin {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                }
+                .tv-surface {
+                    background: #11151E;
+                    border: 1px solid rgba(255, 255, 255, 0.07);
+                    border-radius: 14px;
+                }
+                .tv-btn {
+                    background: rgba(255, 255, 255, 0.04);
+                    color: #CBD5E1;
+                    border: 1px solid rgba(255, 255, 255, 0.09);
+                    border-radius: 9px;
+                    padding: 7px 12px;
+                    cursor: pointer;
+                    font-size: 12px;
+                    font-weight: 600;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    transition: all 150ms ease;
+                }
+                .tv-btn:hover {
+                    background: rgba(255, 255, 255, 0.09);
+                    color: #FFFFFF;
+                    border-color: rgba(255, 255, 255, 0.16);
+                }
+                .tv-table-row {
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+                    transition: background 120ms ease;
+                }
+                .tv-table-row:last-child {
+                    border-bottom: none;
+                }
+                .tv-table-row:hover {
+                    background: rgba(255, 255, 255, 0.025);
+                }
+            `}</style>
+
+            {/* ─── MODERN TOP BAR ─── */}
+            <header
+                className="tv-surface"
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '16px',
+                    padding: '12px 18px',
+                    marginBottom: '16px',
+                }}
+            >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                     <img
                         src="/logo-full.png"
                         alt="ZERO TV Ekran Değişim Servisi"
-                        style={{ height: '44px', objectFit: 'contain' }}
+                        style={{ height: '38px', objectFit: 'contain' }}
                     />
+                    <div style={{ width: '1px', height: '28px', background: 'rgba(255,255,255,0.08)' }} />
                     <div>
-                        <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>Servis Atölye Paneli</div>
-                        <h1 style={{ fontSize: '20px', fontWeight: 700, color: '#ffffff', margin: 0 }}>
-                            Cihaz Takip Listesi
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                            <span
+                                style={{
+                                    width: '7px',
+                                    height: '7px',
+                                    borderRadius: '50%',
+                                    background: '#10B981',
+                                    boxShadow: '0 0 8px rgba(16, 185, 129, 0.8)',
+                                    animation: 'tvLivePulse 2.2s ease-in-out infinite',
+                                }}
+                            />
+                            <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.09em' }}>
+                                Canlı Atölye Ekranı
+                            </span>
+                        </div>
+                        <h1 style={{ fontSize: '18px', fontWeight: 700, color: '#F8FAFC', margin: '1px 0 0', letterSpacing: '-0.02em' }}>
+                            Cihaz Takip & Nöbet Paneli
                         </h1>
                     </div>
                 </div>
 
-                {/* Right Info: Date, Clock, Controls */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '18px', marginLeft: 'auto' }}>
                     <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: '11.5px', color: '#94a3b8', fontWeight: 500 }}>Tarih: <span style={{ color: '#ffffff', fontWeight: 600 }}>{todayFormatted}</span></div>
-                        <div style={{ fontSize: '20px', fontWeight: 800, color: '#38bdf8', fontFamily: 'monospace', letterSpacing: '1px' }}>
+                        <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>{todayFormatted}</div>
+                        <div
+                            style={{
+                                fontSize: '21px',
+                                fontWeight: 700,
+                                color: '#F8FAFC',
+                                fontVariantNumeric: 'tabular-nums',
+                                letterSpacing: '0.04em',
+                                lineHeight: 1.15,
+                            }}
+                        >
                             {timeStr || '--:--:--'}
                         </div>
                     </div>
 
+                    <div style={{ width: '1px', height: '28px', background: 'rgba(255,255,255,0.08)' }} />
+
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <button
-                            onClick={loadData}
-                            title="Verileri Şimdi Yenile"
-                            style={{
-                                background: '#334155',
-                                color: '#ffffff',
-                                border: '1px solid #475569',
-                                borderRadius: '8px',
-                                padding: '8px 12px',
-                                cursor: 'pointer',
-                                fontSize: '12px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                fontWeight: 600,
-                            }}
-                        >
-                            🔄 Yenile
+                        <button className="tv-btn" onClick={() => loadData(true)} title="Verileri Yenile">
+                            <RefreshCw
+                                size={14}
+                                strokeWidth={2}
+                                style={{ animation: isRefreshing ? 'tvSpin 0.6s linear infinite' : 'none' }}
+                            />
+                            <span>Yenile</span>
                         </button>
                         <button
+                            className="tv-btn"
                             onClick={toggleFullscreen}
-                            title="Tam Ekran Modu"
                             style={{
-                                background: isFullscreen ? 'rgba(239, 68, 68, 0.25)' : 'rgba(59, 130, 246, 0.25)',
-                                color: isFullscreen ? '#fca5a5' : '#93c5fd',
-                                border: `1px solid ${isFullscreen ? 'rgba(239, 68, 68, 0.5)' : 'rgba(59, 130, 246, 0.5)'}`,
-                                borderRadius: '8px',
-                                padding: '8px 12px',
-                                cursor: 'pointer',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
+                                background: isFullscreen ? 'rgba(244, 63, 94, 0.14)' : 'rgba(56, 189, 248, 0.12)',
+                                borderColor: isFullscreen ? 'rgba(244, 63, 94, 0.3)' : 'rgba(56, 189, 248, 0.28)',
+                                color: isFullscreen ? '#FDA4AF' : '#7DD3FC',
                             }}
                         >
-                            {isFullscreen ? '⏹ Tam Ekrandan Çık' : '⛶ Tam Ekran Yap'}
+                            {isFullscreen ? <Minimize2 size={14} strokeWidth={2} /> : <Maximize2 size={14} strokeWidth={2} />}
+                            <span>{isFullscreen ? 'Çıkış' : 'Tam Ekran'}</span>
                         </button>
                     </div>
                 </div>
             </header>
 
-            {/* Main Layout Grid */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(0, 1fr) 280px',
-                gap: '16px',
-                maxWidth: '100%',
-                width: '100%',
-                boxSizing: 'border-box',
-            }}>
-
-                {/* LEFT SIDE: Waiting Table + Completed Table */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0, overflow: 'hidden' }}>
-
-                    {/* 1. BEKLEYEN CİHAZLAR TABLOSU */}
-                    <div style={{
-                        background: '#1e293b',
-                        borderRadius: '10px',
-                        border: '1px solid #334155',
-                        overflow: 'hidden',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                    }}>
-                        <div style={{
-                            padding: '8px 14px',
-                            background: '#243147',
-                            borderBottom: '1px solid #334155',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                        }}>
-                            <h2 style={{ fontSize: '14px', fontWeight: 700, color: '#ffffff', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span style={{ color: '#38bdf8', fontSize: '16px' }}>⏳</span> Tamir Bekleyen Cihazlar
-                                <span style={{ background: '#0f172a', color: '#38bdf8', padding: '1px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: 700, border: '1px solid #38bdf8' }}>
+            {/* ─── MAIN WORKSPACE GRID ─── */}
+            <div
+                style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0, 1fr) 290px',
+                    gap: '16px',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                }}
+            >
+                {/* LEFT COLUMN: Two Clean Data Tables */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 }}>
+                    {/* 1. BEKLEYEN CİHAZLAR */}
+                    <div className="tv-surface" style={{ overflow: 'hidden' }}>
+                        <div
+                            style={{
+                                padding: '12px 16px',
+                                borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                            }}
+                        >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <div
+                                    style={{
+                                        width: '28px',
+                                        height: '28px',
+                                        borderRadius: '8px',
+                                        background: 'rgba(56, 189, 248, 0.12)',
+                                        border: '1px solid rgba(56, 189, 248, 0.22)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        color: '#38BDF8',
+                                    }}
+                                >
+                                    <Clock size={15} strokeWidth={2} />
+                                </div>
+                                <h2 style={{ fontSize: '14px', fontWeight: 700, color: '#F8FAFC', margin: 0, letterSpacing: '-0.01em' }}>
+                                    Tamir Bekleyen Cihazlar
+                                </h2>
+                                <span
+                                    style={{
+                                        background: 'rgba(56, 189, 248, 0.14)',
+                                        color: '#7DD3FC',
+                                        padding: '2px 9px',
+                                        borderRadius: '999px',
+                                        fontSize: '11.5px',
+                                        fontWeight: 700,
+                                        fontVariantNumeric: 'tabular-nums',
+                                    }}
+                                >
                                     {data?.waitingCount || 0}
                                 </span>
-                            </h2>
-                            <span style={{ fontSize: '10.5px', color: '#cbd5e1', fontWeight: 500 }}>
-                                En Acil / Eski Kayıtlar Üstte
+                            </div>
+                            <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>
+                                Öncelik ve geliş sırasına göre
                             </span>
                         </div>
 
                         <div style={{ overflowX: 'auto', width: '100%' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '11px' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px' }}>
                                 <thead>
-                                    <tr style={{ background: '#111827', color: '#94a3b8', textTransform: 'uppercase', fontSize: '10px', letterSpacing: '0.5px', borderBottom: '1px solid #334155' }}>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Öncelik</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Cihaz Kodu</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Müşteri Türü</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Müşteri Adı</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Marka / Model</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap', color: '#38bdf8' }}>Yapılacak İşlem</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Cihaz Durumu</th>
-                                        <th style={{ padding: '6px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>Geliş</th>
+                                    <tr style={{ background: 'rgba(255, 255, 255, 0.02)', color: '#64748B', textTransform: 'uppercase', fontSize: '10px', letterSpacing: '0.07em', borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                                        <th style={{ padding: '9px 12px', fontWeight: 600 }}>Öncelik</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Fiş No</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Tür</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Müşteri</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Cihaz</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>İşlem</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Durum</th>
+                                        <th style={{ padding: '9px 12px', fontWeight: 600, textAlign: 'right' }}>Geliş</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {(!data?.waitingTickets || data.waitingTickets.length === 0) ? (
                                         <tr>
-                                            <td colSpan={8} style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontSize: '11px', fontWeight: 500 }}>
-                                                Tamir bekleyen cihaz bulunmuyor.
+                                            <td colSpan={8} style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '12.5px' }}>
+                                                Şu an tamir bekleyen cihaz bulunmuyor.
                                             </td>
                                         </tr>
                                     ) : (
-                                        data.waitingTickets.map((t: any, idx: number) => {
+                                        data.waitingTickets.map((t: any) => {
                                             const customerName = t.customer?.name || t.repairer?.name || 'Müşteri';
-                                            const customerTypeLabel = t.customerType === 'REPAIRER' ? 'Tamirci' : 'Srv. Müşteri';
+                                            const isRepairer = t.customerType === 'REPAIRER';
                                             const isUrgent = t.priority === 'URGENT';
                                             const isPriority = t.priority === 'PRIORITY';
+                                            const statusColor = STATUS_COLORS[t.status as keyof typeof STATUS_COLORS] || '#94A3B8';
 
                                             return (
-                                                <tr key={t.id} style={{
-                                                    borderBottom: '1px solid #334155',
-                                                    background: idx % 2 === 0 ? '#1e293b' : '#172234',
-                                                }}>
-                                                    {/* Öncelik */}
-                                                    <td style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>
-                                                        {isUrgent ? (
-                                                            <span style={{ background: 'rgba(239, 68, 68, 0.25)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.4)', padding: '1px 5px', borderRadius: '3px', fontSize: '9.5px', fontWeight: 800 }}>ACİL</span>
-                                                        ) : isPriority ? (
-                                                            <span style={{ background: 'rgba(245, 158, 11, 0.25)', color: '#fde047', border: '1px solid rgba(245, 158, 11, 0.4)', padding: '1px 5px', borderRadius: '3px', fontSize: '9.5px', fontWeight: 800 }}>ÖNCELİK</span>
-                                                        ) : (
-                                                            <span style={{ background: 'rgba(59, 130, 246, 0.2)', color: '#93c5fd', border: '1px solid rgba(59, 130, 246, 0.35)', padding: '1px 5px', borderRadius: '3px', fontSize: '9.5px', fontWeight: 700 }}>Normal</span>
-                                                        )}
-                                                    </td>
-
-                                                    {/* Cihaz Kodu */}
-                                                    <td style={{ padding: '6px 8px', fontWeight: 800, color: '#ffffff', fontFamily: 'monospace', fontSize: '12px', whiteSpace: 'nowrap' }}>
-                                                        {t.ticketNo}
-                                                    </td>
-
-                                                    {/* Müşteri Türü */}
-                                                    <td style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>
-                                                        <span style={{
-                                                            background: t.customerType === 'REPAIRER' ? 'rgba(234, 179, 8, 0.18)' : 'rgba(59, 130, 246, 0.18)',
-                                                            color: t.customerType === 'REPAIRER' ? '#fde047' : '#7dd3fc',
-                                                            padding: '1px 5px',
-                                                            borderRadius: '3px',
-                                                            fontSize: '9.5px',
-                                                            fontWeight: 700,
-                                                            border: `1px solid ${t.customerType === 'REPAIRER' ? 'rgba(234, 179, 8, 0.35)' : 'rgba(59, 130, 246, 0.35)'}`,
-                                                        }}>
-                                                            {customerTypeLabel}
+                                                <tr key={t.id} className="tv-table-row">
+                                                    <td style={{ padding: '9px 12px', whiteSpace: 'nowrap' }}>
+                                                        <span
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '5px',
+                                                                fontSize: '11px',
+                                                                fontWeight: 600,
+                                                                color: isUrgent ? '#FDA4AF' : isPriority ? '#FCD34D' : '#94A3B8',
+                                                            }}
+                                                        >
+                                                            <span
+                                                                style={{
+                                                                    width: '6px',
+                                                                    height: '6px',
+                                                                    borderRadius: '50%',
+                                                                    background: isUrgent ? '#F43F5E' : isPriority ? '#F59E0B' : '#475569',
+                                                                }}
+                                                            />
+                                                            {isUrgent ? 'Acil' : isPriority ? 'Öncelikli' : 'Normal'}
                                                         </span>
                                                     </td>
 
-                                                    {/* Müşteri Adı */}
-                                                    <td style={{ padding: '6px 8px', fontWeight: 600, color: '#f1f5f9', maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={customerName}>
+                                                    <td style={{ padding: '9px 10px', fontWeight: 700, color: '#F8FAFC', fontVariantNumeric: 'tabular-nums', fontFamily: 'ui-monospace, SFMono-Regular, monospace', fontSize: '12px', whiteSpace: 'nowrap' }}>
+                                                        {t.ticketNo}
+                                                    </td>
+
+                                                    <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>
+                                                        <span
+                                                            style={{
+                                                                fontSize: '10.5px',
+                                                                fontWeight: 600,
+                                                                padding: '2px 7px',
+                                                                borderRadius: '5px',
+                                                                background: isRepairer ? 'rgba(245, 158, 11, 0.12)' : 'rgba(56, 189, 248, 0.1)',
+                                                                color: isRepairer ? '#FCD34D' : '#7DD3FC',
+                                                            }}
+                                                        >
+                                                            {isRepairer ? 'Tamirci' : 'Müşteri'}
+                                                        </span>
+                                                    </td>
+
+                                                    <td style={{ padding: '9px 10px', fontWeight: 600, color: '#E2E8F0', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={customerName}>
                                                         {customerName}
                                                     </td>
 
-                                                    {/* Marka / Model */}
-                                                    <td style={{ padding: '6px 8px', color: '#e2e8f0', maxWidth: '125px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                        <span style={{ fontWeight: 600 }}>{t.brand?.name || '-'}</span>{' '}
-                                                        <span style={{ fontFamily: 'monospace', color: '#94a3b8' }}>{t.model}</span>
+                                                    <td style={{ padding: '9px 10px', color: '#CBD5E1', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        <span style={{ fontWeight: 600, color: '#F1F5F9' }}>{t.brand?.name || '-'}</span>{' '}
+                                                        <span style={{ color: '#94A3B8', fontSize: '11.5px' }}>{t.model}</span>
                                                     </td>
 
-                                                    {/* Yapılacak İşlem */}
-                                                    <td style={{ padding: '6px 8px', fontWeight: 700, color: '#38bdf8', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t.operationLabel}>
-                                                        ⚡ {t.operationLabel || 'Tamir'}
+                                                    <td style={{ padding: '9px 10px', fontWeight: 600, color: '#7DD3FC', maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t.operationLabel}>
+                                                        {t.operationLabel || 'Tamir'}
                                                     </td>
 
-                                                    {/* Cihaz Durumu */}
-                                                    <td style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>
-                                                        <span style={{
-                                                            background: 'rgba(148, 163, 184, 0.15)',
-                                                            color: STATUS_COLORS[t.status as keyof typeof STATUS_COLORS] || '#ffffff',
-                                                            border: '1px solid #475569',
-                                                            padding: '2px 6px',
-                                                            borderRadius: '4px',
-                                                            fontWeight: 700,
-                                                            fontSize: '10px',
-                                                            display: 'inline-flex',
-                                                            alignItems: 'center',
-                                                            gap: '3px',
-                                                        }}>
+                                                    <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>
+                                                        <span
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '5px',
+                                                                padding: '2px 8px',
+                                                                borderRadius: '999px',
+                                                                background: 'rgba(255, 255, 255, 0.04)',
+                                                                border: '1px solid rgba(255, 255, 255, 0.08)',
+                                                                color: '#E2E8F0',
+                                                                fontSize: '10.5px',
+                                                                fontWeight: 600,
+                                                            }}
+                                                        >
+                                                            <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: statusColor }} />
                                                             {STATUS_LABELS[t.status as keyof typeof STATUS_LABELS] || t.status}
                                                         </span>
                                                     </td>
 
-                                                    {/* Geliş Tarihi */}
-                                                    <td style={{ padding: '6px 8px', textAlign: 'right', color: '#f87171', fontWeight: 700, fontFamily: 'monospace', fontSize: '11px', whiteSpace: 'nowrap' }}>
+                                                    <td style={{ padding: '9px 12px', textAlign: 'right', color: '#94A3B8', fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '11.5px', whiteSpace: 'nowrap' }}>
                                                         {formatDate(t.createdAt).slice(0, 5)}
                                                     </td>
                                                 </tr>
@@ -315,106 +420,116 @@ export default function TVDisplayPage() {
                         </div>
                     </div>
 
-                    {/* 2. YAPILAN CİHAZLAR TABLOSU */}
-                    <div style={{
-                        background: '#1e293b',
-                        borderRadius: '10px',
-                        border: '1px solid #334155',
-                        overflow: 'hidden',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                    }}>
-                        <div style={{
-                            padding: '8px 14px',
-                            background: '#243147',
-                            borderBottom: '1px solid #334155',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                        }}>
-                            <h2 style={{ fontSize: '14px', fontWeight: 700, color: '#ffffff', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span style={{ color: '#34d399', fontSize: '16px' }}>✅</span> Yapılan / Tamamlanan Cihazlar
-                                <span style={{ background: '#0f172a', color: '#34d399', padding: '1px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: 700, border: '1px solid #34d399' }}>
+                    {/* 2. YAPILAN CİHAZLAR */}
+                    <div className="tv-surface" style={{ overflow: 'hidden' }}>
+                        <div
+                            style={{
+                                padding: '12px 16px',
+                                borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                            }}
+                        >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <div
+                                    style={{
+                                        width: '28px',
+                                        height: '28px',
+                                        borderRadius: '8px',
+                                        background: 'rgba(16, 185, 129, 0.12)',
+                                        border: '1px solid rgba(16, 185, 129, 0.22)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        color: '#10B981',
+                                    }}
+                                >
+                                    <CheckCircle2 size={15} strokeWidth={2} />
+                                </div>
+                                <h2 style={{ fontSize: '14px', fontWeight: 700, color: '#F8FAFC', margin: 0, letterSpacing: '-0.01em' }}>
+                                    Bugün Tamamlanan Cihazlar
+                                </h2>
+                                <span
+                                    style={{
+                                        background: 'rgba(16, 185, 129, 0.14)',
+                                        color: '#6EE7B7',
+                                        padding: '2px 9px',
+                                        borderRadius: '999px',
+                                        fontSize: '11.5px',
+                                        fontWeight: 700,
+                                        fontVariantNumeric: 'tabular-nums',
+                                    }}
+                                >
                                     {data?.todayCompletedCount || 0}
                                 </span>
-                            </h2>
-                            <span style={{ fontSize: '10.5px', color: '#cbd5e1', fontWeight: 500 }}>
-                                Bugüne Ait İşlemler
+                            </div>
+                            <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>
+                                Bugüne ait atölye işlemleri
                             </span>
                         </div>
 
                         <div style={{ overflowX: 'auto', width: '100%' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '11px' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px' }}>
                                 <thead>
-                                    <tr style={{ background: '#111827', color: '#94a3b8', textTransform: 'uppercase', fontSize: '10px', letterSpacing: '0.5px', borderBottom: '1px solid #334155' }}>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Tarih / Saat</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Cihaz Kodu</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Teknisyen</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Yapılan İşlem</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Müşteri Adı</th>
-                                        <th style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>Marka / Model</th>
-                                        <th style={{ padding: '6px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>Cihaz Durumu</th>
+                                    <tr style={{ background: 'rgba(255, 255, 255, 0.02)', color: '#64748B', textTransform: 'uppercase', fontSize: '10px', letterSpacing: '0.07em', borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                                        <th style={{ padding: '9px 12px', fontWeight: 600 }}>Saat</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Fiş No</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Teknisyen</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Yapılan İşlem</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Müşteri</th>
+                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Cihaz</th>
+                                        <th style={{ padding: '9px 12px', fontWeight: 600, textAlign: 'right' }}>Durum</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {(!data?.completedTicketsToday || data.completedTicketsToday.length === 0) ? (
                                         <tr>
-                                            <td colSpan={7} style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontSize: '11px', fontWeight: 500 }}>
-                                                Henüz işlemi tamamlanan cihaz bulunmuyor.
+                                            <td colSpan={7} style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '12.5px' }}>
+                                                Bugün henüz tamamlanan cihaz bulunmuyor.
                                             </td>
                                         </tr>
                                     ) : (
-                                        data.completedTicketsToday.map((t, idx) => {
+                                        data.completedTicketsToday.map((t) => {
                                             const customerName = t.customer?.name || t.repairer?.name || 'Müşteri';
-                                            const timeStrFormatted = new Date(t.completedAt).toLocaleString('tr-TR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+                                            const timeFormatted = new Date(t.completedAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
                                             const opLabel = REQUEST_TYPE_LABELS[t.lastOperationLabel as keyof typeof REQUEST_TYPE_LABELS] || t.lastOperationLabel;
 
                                             return (
-                                                <tr key={t.id} style={{
-                                                    borderBottom: '1px solid #334155',
-                                                    background: idx % 2 === 0 ? '#1e293b' : '#172234',
-                                                }}>
-                                                    {/* Tarih / Saat */}
-                                                    <td style={{ padding: '6px 8px', color: '#cbd5e1', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
-                                                        {timeStrFormatted}
+                                                <tr key={t.id} className="tv-table-row">
+                                                    <td style={{ padding: '9px 12px', color: '#94A3B8', fontVariantNumeric: 'tabular-nums', fontSize: '11.5px', whiteSpace: 'nowrap' }}>
+                                                        {timeFormatted}
                                                     </td>
-
-                                                    {/* Cihaz Kodu */}
-                                                    <td style={{ padding: '6px 8px', fontWeight: 800, color: '#ffffff', fontFamily: 'monospace', fontSize: '12px', whiteSpace: 'nowrap' }}>
+                                                    <td style={{ padding: '9px 10px', fontWeight: 700, color: '#F8FAFC', fontFamily: 'ui-monospace, SFMono-Regular, monospace', fontSize: '12px', whiteSpace: 'nowrap' }}>
                                                         {t.ticketNo}
                                                     </td>
-
-                                                    {/* Teknisyen */}
-                                                    <td style={{ padding: '6px 8px', fontWeight: 700, color: '#e2e8f0', whiteSpace: 'nowrap' }}>
-                                                        👤 {t.technicianName}
+                                                    <td style={{ padding: '9px 10px', fontWeight: 600, color: '#E2E8F0', whiteSpace: 'nowrap' }}>
+                                                        {t.technicianName}
                                                     </td>
-
-                                                    {/* Yapılan İşlem */}
-                                                    <td style={{ padding: '6px 8px', fontWeight: 700, color: '#38bdf8', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={opLabel}>
-                                                        🛠️ {opLabel}
+                                                    <td style={{ padding: '9px 10px', fontWeight: 600, color: '#7DD3FC', maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={opLabel}>
+                                                        {opLabel}
                                                     </td>
-
-                                                    {/* Müşteri Adı */}
-                                                    <td style={{ padding: '6px 8px', fontWeight: 600, color: '#f1f5f9', maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={customerName}>
+                                                    <td style={{ padding: '9px 10px', fontWeight: 500, color: '#CBD5E1', maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={customerName}>
                                                         {customerName}
                                                     </td>
-
-                                                    {/* Marka / Model */}
-                                                    <td style={{ padding: '6px 8px', color: '#e2e8f0', maxWidth: '125px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                    <td style={{ padding: '9px 10px', color: '#94A3B8', maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                                         {[t.brand?.name, t.model].filter(Boolean).join(' ') || '-'}
                                                     </td>
-
-                                                    {/* Durum */}
-                                                    <td style={{ padding: '6px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                                        <span style={{
-                                                            background: 'rgba(16, 185, 129, 0.2)',
-                                                            color: '#6ee7b7',
-                                                            border: '1px solid rgba(16, 185, 129, 0.4)',
-                                                            padding: '2px 7px',
-                                                            borderRadius: '4px',
-                                                            fontWeight: 700,
-                                                            fontSize: '10px',
-                                                        }}>
-                                                            ✅ Tamamlandı
+                                                    <td style={{ padding: '9px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                                        <span
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '4px',
+                                                                background: 'rgba(16, 185, 129, 0.12)',
+                                                                color: '#6EE7B7',
+                                                                padding: '2px 8px',
+                                                                borderRadius: '999px',
+                                                                fontWeight: 600,
+                                                                fontSize: '10.5px',
+                                                            }}
+                                                        >
+                                                            Tamamlandı
                                                         </span>
                                                     </td>
                                                 </tr>
@@ -425,154 +540,118 @@ export default function TVDisplayPage() {
                             </table>
                         </div>
                     </div>
-
                 </div>
 
-                {/* RIGHT SIDEBAR: Metric Widgets */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
-
-                    {/* WIDGET 1: Toplam Yapılan Cihaz Sayısı - Günlük */}
-                    <div style={{
-                        background: '#1e293b',
-                        borderRadius: '12px',
-                        border: '1px solid #334155',
-                        padding: '16px 14px',
-                        textAlign: 'center',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                        boxSizing: 'border-box',
-                    }}>
-                        <div style={{
-                            color: '#34d399',
-                            fontSize: '11px',
-                            fontWeight: 800,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.5px',
-                            marginBottom: '8px',
-                            lineHeight: 1.3,
-                        }}>
-                            BUGÜN TAMAMLANAN CİHAZ SAYISI
+                {/* RIGHT COLUMN: Minimalist KPI Cards */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', minWidth: 0 }}>
+                    {/* KPI 1: Completed Today */}
+                    <div
+                        className="tv-surface"
+                        style={{
+                            padding: '18px 18px 16px',
+                            position: 'relative',
+                            overflow: 'hidden',
+                        }}
+                    >
+                        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: 'linear-gradient(90deg, #10B981, rgba(16,185,129,0.1))' }} />
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                                Bugün Tamamlanan
+                            </span>
+                            <CheckCircle2 size={16} style={{ color: '#10B981' }} strokeWidth={2} />
                         </div>
-                        <div style={{
-                            fontSize: '46px',
-                            fontWeight: 900,
-                            color: '#ffffff',
-                            lineHeight: 1,
-                        }}>
+                        <div style={{ fontSize: '44px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.03em' }}>
                             {data?.todayCompletedCount || 0}
                         </div>
                     </div>
 
-                    {/* WIDGET 2: Toplam Tamir Bekleyen Cihaz Sayısı */}
-                    <div style={{
-                        background: '#1e293b',
-                        borderRadius: '12px',
-                        border: '1px solid #334155',
-                        padding: '16px 14px',
-                        textAlign: 'center',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                        boxSizing: 'border-box',
-                    }}>
-                        <div style={{
-                            color: '#38bdf8',
-                            fontSize: '11px',
-                            fontWeight: 800,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.5px',
-                            marginBottom: '8px',
-                            lineHeight: 1.3,
-                        }}>
-                            Açık Fişler
+                    {/* KPI 2: Open Tickets */}
+                    <div
+                        className="tv-surface"
+                        style={{
+                            padding: '18px',
+                            position: 'relative',
+                            overflow: 'hidden',
+                        }}
+                    >
+                        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: 'linear-gradient(90deg, #38BDF8, rgba(56,189,248,0.1))' }} />
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                                Açık Fişler
+                            </span>
+                            <MonitorPlay size={16} style={{ color: '#38BDF8' }} strokeWidth={2} />
                         </div>
 
-                        {/* Breakdown: Müşteri vs Tamirci */}
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: '1fr 1fr',
-                            gap: '6px',
-                            background: '#111827',
-                            padding: '10px 8px',
-                            borderRadius: '8px',
-                            border: '1px solid #334155',
-                            boxSizing: 'border-box',
-                        }}>
-                            <div style={{ borderRight: '1px solid #334155', paddingRight: '4px' }}>
-                                <div style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>Müşteri</div>
-                                <div style={{ fontSize: '18px', fontWeight: 800, color: '#38bdf8' }}>{data?.waitingCustomerCount || 0}</div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                            <div style={{ background: '#0C0F16', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '10px', padding: '12px 10px' }}>
+                                <div style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 600, marginBottom: '4px' }}>Müşteri</div>
+                                <div style={{ fontSize: '24px', fontWeight: 800, color: '#7DD3FC', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
+                                    {data?.waitingCustomerCount || 0}
+                                </div>
                             </div>
-                            <div style={{ paddingLeft: '4px' }}>
-                                <div style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>Tamirci</div>
-                                <div style={{ fontSize: '18px', fontWeight: 800, color: '#fde047' }}>{data?.waitingRepairerCount || 0}</div>
+                            <div style={{ background: '#0C0F16', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '10px', padding: '12px 10px' }}>
+                                <div style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 600, marginBottom: '4px' }}>Tamirci</div>
+                                <div style={{ fontSize: '24px', fontWeight: 800, color: '#FCD34D', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
+                                    {data?.waitingRepairerCount || 0}
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* WIDGET 3: Teknisyen Performans Listesi */}
-                    <div style={{
-                        background: '#1e293b',
-                        borderRadius: '12px',
-                        border: '1px solid #334155',
-                        padding: '14px 12px',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                        boxSizing: 'border-box',
-                    }}>
-                        <div style={{
-                            color: '#cbd5e1',
-                            fontSize: '11px',
-                            fontWeight: 800,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.5px',
-                            marginBottom: '12px',
-                            borderBottom: '1px solid #334155',
-                            paddingBottom: '8px',
-                            textAlign: 'center',
-                        }}>
-                            TEKNİSYEN PERFORMANSI (BUGÜN)
+                    {/* KPI 3: Technician Performance */}
+                    <div className="tv-surface" style={{ padding: '16px 18px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                                Teknisyen Performansı
+                            </span>
+                            <Wrench size={15} style={{ color: '#64748B' }} strokeWidth={2} />
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                             {(!data?.technicianStats || data.technicianStats.length === 0) ? (
-                                <div style={{ fontSize: '11px', color: '#94a3b8', textAlign: 'center', padding: '8px 0' }}>Teknisyen tanımı bulunmuyor.</div>
+                                <div style={{ fontSize: '12px', color: '#64748B', textAlign: 'center', padding: '8px 0' }}>
+                                    Teknisyen tanımı bulunmuyor.
+                                </div>
                             ) : (
-                                data.technicianStats.map((tech) => (
-                                    <div
-                                        key={tech.id}
-                                        style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
-                                            padding: '7px 10px',
-                                            background: '#111827',
-                                            borderRadius: '8px',
-                                            border: '1px solid #334155',
-                                            fontSize: '12px',
-                                        }}
-                                    >
-                                        <span style={{ fontWeight: 600, color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '170px' }} title={tech.name}>
-                                            👤 {tech.name}
-                                        </span>
-                                        <span style={{
-                                            background: tech.completedCount > 0 ? 'rgba(52, 211, 153, 0.2)' : '#1e293b',
-                                            color: tech.completedCount > 0 ? '#6ee7b7' : '#94a3b8',
-                                            border: `1px solid ${tech.completedCount > 0 ? 'rgba(52, 211, 153, 0.4)' : '#334155'}`,
-                                            padding: '2px 8px',
-                                            borderRadius: '12px',
-                                            fontWeight: 800,
-                                            fontSize: '12px',
-                                            flexShrink: 0,
-                                        }}>
-                                            {tech.completedCount}
-                                        </span>
-                                    </div>
-                                ))
+                                data.technicianStats.map((tech) => {
+                                    const pct = Math.round((tech.completedCount / maxTechCount) * 100);
+                                    return (
+                                        <div key={tech.id} style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
+                                                <span style={{ fontWeight: 600, color: '#E2E8F0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                    {tech.name}
+                                                </span>
+                                                <span
+                                                    style={{
+                                                        fontWeight: 700,
+                                                        fontVariantNumeric: 'tabular-nums',
+                                                        color: tech.completedCount > 0 ? '#6EE7B7' : '#64748B',
+                                                    }}
+                                                >
+                                                    {tech.completedCount}
+                                                </span>
+                                            </div>
+                                            <div style={{ height: '4px', width: '100%', borderRadius: '999px', background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+                                                <div
+                                                    style={{
+                                                        height: '100%',
+                                                        width: `${tech.completedCount > 0 ? Math.max(pct, 10) : 0}%`,
+                                                        borderRadius: '999px',
+                                                        background: 'linear-gradient(90deg, #10B981, #38BDF8)',
+                                                        transition: 'width 400ms ease',
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })
                             )}
                         </div>
                     </div>
-
                 </div>
-
             </div>
 
-            {/* BOTTOM SECTION: Haftalık Servis & Atölye Temizlik Nöbet Paneli */}
+            {/* ─── BOTTOM SECTION: Modern Service & Cleaning Duty Board ─── */}
             <DutySchedulePanel />
         </div>
     );
