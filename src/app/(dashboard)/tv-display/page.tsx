@@ -272,7 +272,6 @@ export default function TVDisplayPage() {
                         style={{
                             height: '38px',
                             objectFit: 'contain',
-                            filter: theme === 'light' ? 'brightness(0.18)' : 'none',
                         }}
                     />
                     <div style={{ width: '1px', height: '28px', background: 'var(--tv-border-strong)' }} />
