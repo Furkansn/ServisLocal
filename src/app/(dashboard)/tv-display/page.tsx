@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { getTvDisplayData } from '@/actions/tv-display';
 import { STATUS_LABELS, STATUS_COLORS } from '@/lib/state-machine';
 import { REQUEST_TYPE_LABELS, formatDate } from '@/lib/constants';
+import DutySchedulePanel from '@/components/tv/DutySchedulePanel';
 
 type TvData = Awaited<ReturnType<typeof getTvDisplayData>>;
 
@@ -570,6 +571,9 @@ export default function TVDisplayPage() {
                 </div>
 
             </div>
+
+            {/* BOTTOM SECTION: Haftalık Servis & Atölye Temizlik Nöbet Paneli */}
+            <DutySchedulePanel />
         </div>
     );
 }

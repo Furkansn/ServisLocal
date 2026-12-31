@@ -555,3 +555,57 @@ model CompatibilityRecord {
   @@index([installedLed])
   @@map("compatibility_records")
 }
+
+// ─── TV DISPLAY DUTY & SHIFT SCHEDULING ──────────────────
+
+model DutyConfig {
+  id        String   @id @default("singleton")
+  startDate String   // YYYY-MM-DD anchor date for continuous calendar
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("duty_config")
+}
+
+model DutyMember {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  weeklyOffDays Int[]    @default([]) // 1=Pzt, 2=Sal, 3=Çar, 4=Per, 5=Cum, 6=Cmt
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  weeklyServices DutyWeeklyService[]
+  exceptions     DutyException[]
+
+  @@map("duty_members")
+}
+
+model DutyWeeklyService {
+  id        String   @id @default(uuid())
+  weekStart String   @unique // Monday YYYY-MM-DD
+  memberId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  member DutyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@map("duty_weekly_services")
+}
+
+model DutyException {
+  id        String   @id @default(uuid())
+  type      String   // ABSENT | ANNUAL_LEAVE | HOLIDAY
+  memberId  String?  // null when type === 'HOLIDAY'
+  startDate String   // YYYY-MM-DD
+  endDate   String   // YYYY-MM-DD
+  note      String?
+  createdAt DateTime @default(now())
+
+  member DutyMember? @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([startDate, endDate])
+  @@index([memberId])
+  @@map("duty_exceptions")
+}
