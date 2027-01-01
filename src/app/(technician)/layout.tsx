@@ -137,18 +137,12 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
 
 function MobileBottomNav() {
     const pathname = usePathname();
-    const { data: session } = useSession();
-    const permOpts = getPermOpts(session);
 
-    const links: { href: string; label: string; icon: string }[] = [];
-
-    if (canViewModule('service', permOpts)) {
-        links.push({ href: '/service', label: 'Saha', icon: '🚚' });
-    }
-
-    links.push({ href: '/technician', label: 'Aktif Tamirler', icon: '🔧' });
-    links.push({ href: '/technician/completed', label: 'Tamamlananlar', icon: '✅' });
-    links.push({ href: '/technician/ne-takilir', label: 'Ne Takılır?', icon: '💡' });
+    const links = [
+        { href: '/technician', label: 'Aktif Tamirler', icon: '🔧' },
+        { href: '/technician/completed', label: 'Tamamlananlar', icon: '✅' },
+        { href: '/technician/ne-takilir', label: 'Ne Takılır?', icon: '💡' },
+    ];
 
     return (
         <nav className="mobile-bottom-nav">

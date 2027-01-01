@@ -138,17 +138,11 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
 
 function MobileBottomNav() {
     const pathname = usePathname();
-    const { data: session } = useSession();
-    const permOpts = getPermOpts(session);
 
     const links = [
         { href: '/service', label: 'İşlerim', icon: '📋' },
         { href: '/service/map', label: 'Harita', icon: '🗺' },
     ];
-
-    if (canViewModule('technician', permOpts)) {
-        links.push({ href: '/technician', label: 'Atölye', icon: '🔧' });
-    }
 
     return (
         <nav className="mobile-bottom-nav">
