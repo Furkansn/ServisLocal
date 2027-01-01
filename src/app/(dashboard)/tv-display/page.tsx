@@ -13,7 +13,6 @@ import {
     Moon,
 } from 'lucide-react';
 import { getTvDisplayData } from '@/actions/tv-display';
-import { STATUS_LABELS, STATUS_COLORS } from '@/lib/state-machine';
 import { REQUEST_TYPE_LABELS, formatDate } from '@/lib/constants';
 import DutySchedulePanel from '@/components/tv/DutySchedulePanel';
 
@@ -431,14 +430,13 @@ export default function TVDisplayPage() {
                                         <th style={{ padding: '9px 10px', fontWeight: 600 }}>Müşteri</th>
                                         <th style={{ padding: '9px 10px', fontWeight: 600 }}>Cihaz</th>
                                         <th style={{ padding: '9px 10px', fontWeight: 600 }}>İşlem</th>
-                                        <th style={{ padding: '9px 10px', fontWeight: 600 }}>Durum</th>
                                         <th style={{ padding: '9px 12px', fontWeight: 600, textAlign: 'right' }}>Geliş</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {(!data?.waitingTickets || data.waitingTickets.length === 0) ? (
                                         <tr>
-                                            <td colSpan={8} style={{ padding: '24px', textAlign: 'center', color: 'var(--tv-text-faint)', fontSize: '12.5px' }}>
+                                            <td colSpan={7} style={{ padding: '24px', textAlign: 'center', color: 'var(--tv-text-faint)', fontSize: '12.5px' }}>
                                                 Şu an tamir bekleyen cihaz bulunmuyor.
                                             </td>
                                         </tr>
@@ -448,7 +446,6 @@ export default function TVDisplayPage() {
                                             const isRepairer = t.customerType === 'REPAIRER';
                                             const isUrgent = t.priority === 'URGENT';
                                             const isPriority = t.priority === 'PRIORITY';
-                                            const statusColor = STATUS_COLORS[t.status as keyof typeof STATUS_COLORS] || '#94A3B8';
 
                                             return (
                                                 <tr key={t.id} className="tv-table-row">
@@ -505,26 +502,6 @@ export default function TVDisplayPage() {
 
                                                     <td style={{ padding: '9px 10px', fontWeight: 600, color: 'var(--tv-accent-sky)', maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t.operationLabel}>
                                                         {t.operationLabel || 'Tamir'}
-                                                    </td>
-
-                                                    <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>
-                                                        <span
-                                                            style={{
-                                                                display: 'inline-flex',
-                                                                alignItems: 'center',
-                                                                gap: '5px',
-                                                                padding: '2px 8px',
-                                                                borderRadius: '999px',
-                                                                background: 'var(--tv-pill-bg)',
-                                                                border: '1px solid var(--tv-border)',
-                                                                color: 'var(--tv-text-secondary)',
-                                                                fontSize: '10.5px',
-                                                                fontWeight: 600,
-                                                            }}
-                                                        >
-                                                            <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: statusColor }} />
-                                                            {STATUS_LABELS[t.status as keyof typeof STATUS_LABELS] || t.status}
-                                                        </span>
                                                     </td>
 
                                                     <td style={{ padding: '9px 12px', textAlign: 'right', color: 'var(--tv-text-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '11.5px', whiteSpace: 'nowrap' }}>
