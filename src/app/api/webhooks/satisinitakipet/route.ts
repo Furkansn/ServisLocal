@@ -44,14 +44,31 @@ async function processWebhookData(body: any) {
         if (product && product.id && product.companyId) {
             const now = new Date();
 
-            // 2.1. Firma A (LED)
+            // 2.1. Firma A (Zero - LED — ALL product groups)
             if (product.companyId === INTEGRATION_CONFIG.COMPANY_A.id) {
                 const price = Number(product.price || 0);
                 const cost = product.cost !== null && product.cost !== undefined ? Number(product.cost) : null;
                 const stock = Number(product.stock || 0);
                 const sku = product.ledCode || product.ledStCode || product.code || null;
-                const isLedGroup = (product.productGroup || '').trim().toUpperCase() === 'LED';
-                const isActive = event !== 'PRODUCT_DELETED' && product.isActive !== false && isLedGroup;
+                const isActive = event !== 'PRODUCT_DELETED' && product.isActive !== false;
+
+                const g = (product.productGroup || '').trim().toLocaleUpperCase('tr-TR');
+                const n = (product.name || '').trim().toLocaleUpperCase('tr-TR');
+                const category: ProductCategory =
+                    g === 'LED'
+                        ? ProductCategory.LED
+                        : g === 'LGP'
+                        ? ProductCategory.LGP
+                        : g.includes('AKSESUAR') ||
+                          g.includes('EKRAN KORUMA') ||
+                          g.includes('KUMANDA') ||
+                          n.includes('EKRAN KORUMA') ||
+                          n.includes('KUMANDA') ||
+                          n.includes('ASKI APARATI')
+                        ? ProductCategory.ACCESSORY
+                        : g === 'EKRAN' || g === 'SCREEN'
+                        ? ProductCategory.SCREEN
+                        : ProductCategory.OTHER;
 
                 const existing = await prisma.product.findFirst({
                     where: {
@@ -66,7 +83,7 @@ async function processWebhookData(body: any) {
                         data: {
                             name: product.name,
                             sku,
-                            category: ProductCategory.LED,
+                            category,
                             price,
                             cost,
                             stock,
@@ -82,7 +99,7 @@ async function processWebhookData(body: any) {
                         data: {
                             name: product.name,
                             sku,
-                            category: ProductCategory.LED,
+                            category,
                             price,
                             cost,
                             stock,

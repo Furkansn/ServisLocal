@@ -188,7 +188,7 @@ export default function ProductsPage() {
             if (res.success) {
                 setSyncResult({
                     success: true,
-                    message: `✅ Başarılı! Zero - LED'den ${res.ledCount || 0} LED, Zero - Ekran'dan ${res.screenCount || 0} Ekran güncellendi. (USD Kuru: ₺${(res.usdRate || 0).toFixed(2)})`,
+                    message: `✅ Başarılı! Zero - LED'den ${res.ledCount || 0} ürün, Zero - Ekran'dan ${res.screenCount || 0} Ekran güncellendi. (USD Kuru: ₺${(res.usdRate || 0).toFixed(2)})`,
                 });
                 loadProducts();
                 loadSummary();

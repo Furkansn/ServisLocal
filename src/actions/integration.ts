@@ -12,7 +12,7 @@ const INTEGRATION_CONFIG = {
         id: 'cmnke2pjc0000afzny2hgrcy3',
         customerId: 'cmnmxj6z700011no0aczvhwms',
         sourceKey: 'COMPANY_A_LED',
-        productGroup: 'LED',
+        productGroup: null, // Pull ALL products from Zero - LED regardless of productGroup
         category: ProductCategory.LED,
         currency: 'TRY',
         title: 'Zero - LED',
@@ -27,6 +27,26 @@ const INTEGRATION_CONFIG = {
         title: 'Zero - Ekran',
     },
 };
+
+function mapCompanyAProductCategory(productGroup?: string | null, name?: string | null): ProductCategory {
+    const g = (productGroup || '').trim().toLocaleUpperCase('tr-TR');
+    const n = (name || '').trim().toLocaleUpperCase('tr-TR');
+
+    if (g === 'LED') return ProductCategory.LED;
+    if (g === 'LGP') return ProductCategory.LGP;
+    if (
+        g.includes('AKSESUAR') ||
+        g.includes('EKRAN KORUMA') ||
+        g.includes('KUMANDA') ||
+        n.includes('EKRAN KORUMA') ||
+        n.includes('KUMANDA') ||
+        n.includes('ASKI APARATI')
+    ) {
+        return ProductCategory.ACCESSORY;
+    }
+    if (g === 'EKRAN' || g === 'SCREEN') return ProductCategory.SCREEN;
+    return ProductCategory.OTHER;
+}
 
 /**
  * Resolve remote API base URL (checks localhost:3001 first if running, otherwise uses production).
@@ -92,10 +112,13 @@ export async function syncAllExternalProducts(options?: { fullSync?: boolean }) 
             }
         }
 
-        // 1. Fetch Company A (LED) and Company B (EKRAN) in parallel
+        // 1. Fetch Company A (ALL products from Zero - LED) and Company B (EKRAN) in parallel
+        const companyAQuery = INTEGRATION_CONFIG.COMPANY_A.productGroup
+            ? `&productGroup=${INTEGRATION_CONFIG.COMPANY_A.productGroup}`
+            : '';
         const [resA, resB] = await Promise.all([
             fetch(
-                `${baseUrl}/api/servisplus?companyId=${INTEGRATION_CONFIG.COMPANY_A.id}&productGroup=${INTEGRATION_CONFIG.COMPANY_A.productGroup}${updatedSinceParam}`,
+                `${baseUrl}/api/servisplus?companyId=${INTEGRATION_CONFIG.COMPANY_A.id}${companyAQuery}${updatedSinceParam}`,
                 { headers, cache: 'no-store' }
             ),
             fetch(
@@ -148,13 +171,14 @@ export async function syncAllExternalProducts(options?: { fullSync?: boolean }) 
         let savedCountA = 0;
         let savedCountB = 0;
 
-        // 3. Process Company A (LED - TRY) in concurrent chunks
+        // 3. Process Company A (ALL Zero - LED products - TRY) in concurrent chunks
         await runInChunks(productsA, 25, async (p) => {
             if (!p.id || !p.name) return;
             const price = Number(p.price || 0);
             const cost = p.cost !== null && p.cost !== undefined ? Number(p.cost) : null;
             const stock = Number(p.stock || 0);
             const sku = p.ledCode || p.ledStCode || p.code || null;
+            const category = mapCompanyAProductCategory(p.productGroup, p.name);
 
             const existingLocalId = existingMap.get(`${INTEGRATION_CONFIG.COMPANY_A.id}:${p.id}`);
             if (existingLocalId) {
@@ -163,7 +187,7 @@ export async function syncAllExternalProducts(options?: { fullSync?: boolean }) 
                     data: {
                         name: p.name,
                         sku,
-                        category: ProductCategory.LED,
+                        category,
                         price,
                         cost,
                         stock,
@@ -179,7 +203,7 @@ export async function syncAllExternalProducts(options?: { fullSync?: boolean }) 
                     data: {
                         name: p.name,
                         sku,
-                        category: ProductCategory.LED,
+                        category,
                         price,
                         cost,
                         stock,
