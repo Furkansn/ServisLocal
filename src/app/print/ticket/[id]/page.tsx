@@ -279,6 +279,10 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
         ? (template?.heightMm ? `${printableHeightNum}px` : 'auto')
         : '1123px';
 
+    // Template builder uses 4px per mm; CSS print uses 96/25.4 ≈ 3.7795275px per mm.
+    // Scaling by 3.7795275 / 4 ensures the full designed label fits 1:1 on physical thermal paper without right/bottom clipping.
+    const rollPrintScale = isRoll && template?.widthMm ? (96 / 25.4) / 4 : 1;
+
     return (
         <div className="print-wrapper" style={{ minHeight: '100vh', background: '#f3f4f6', padding: '20px 0', fontFamily: 'sans-serif' }}>
             <PrintToolbar ticketNo={ticket.ticketNo} autoPrint={autoPrintParam} />
@@ -325,16 +329,17 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
                     }
                     .printable-page {
                         width: ${printableWidth} !important;
-                        max-width: 100% !important;
+                        max-width: ${isRoll ? 'none' : '100%'} !important;
                         height: ${printableHeight} !important;
                         min-height: ${printableHeight} !important;
-                        margin: 0 auto !important;
+                        margin: ${isRoll ? '0' : '0 auto'} !important;
                         padding: ${template && template.elements ? '0' : '20mm 15mm'} !important;
                         box-shadow: none !important;
                         box-sizing: border-box !important;
                         position: relative !important;
                         background: #ffffff !important;
                         overflow: ${isRoll ? 'hidden' : 'visible'} !important;
+                        ${isRoll && rollPrintScale !== 1 ? `transform: scale(${rollPrintScale.toFixed(6)}) !important; transform-origin: top left !important;` : ''}
                         page-break-after: avoid !important;
                         break-after: avoid !important;
                         page-break-before: avoid !important;

@@ -565,10 +565,12 @@ export default function TicketDetailPage() {
         const iframe = document.createElement('iframe');
         iframe.id = 'roll-print-iframe';
         iframe.style.position = 'fixed';
-        iframe.style.right = '0';
-        iframe.style.bottom = '0';
-        iframe.style.width = '0px';
-        iframe.style.height = '0px';
+        iframe.style.left = '-9999px';
+        iframe.style.top = '-9999px';
+        iframe.style.width = '800px';
+        iframe.style.height = '800px';
+        iframe.style.opacity = '0';
+        iframe.style.pointerEvents = 'none';
         iframe.style.border = '0px';
         iframe.src = `/print/ticket/${ticketId}?format=roll&autoPrint=1`;
 

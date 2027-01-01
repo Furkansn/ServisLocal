@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useLayoutEffect, useRef, useEffect } from 'react';
+import React, { useLayoutEffect, useRef, useEffect, useState, useCallback } from 'react';
 
 export interface AutoFitLabelTextProps {
     html: string;
@@ -24,15 +24,9 @@ export interface AutoFitLabelTextProps {
  * Automatically shrinks text inside label (roll) elements so rendered values
  * never overflow outside their box or outside the physical label dimensions.
  *
- * Three automatic layout modes:
- * 1. Single-line display box (box cannot hold 2 lines at baseFontSize, e.g. {{model}}):
- *    Keeps text on 1 crisp line and binary-searches fontSize down until it fits width & height.
- * 2. Template multi-row list (rawContent contains explicit '\n', e.g. Müşteri/Tarih/Fiş No block):
- *    Shrinks each overflowing row horizontally so it never wraps into neighboring elements,
- *    and scales vertically if the full list exceeds boxHeight.
- * 3. Multi-line wrapping box (e.g. {{deviceCondition}} or {{customerAddress}}):
- *    Wraps naturally across lines and shrinks fontSize (and lineHeight if needed) until
- *    the entire wrapped text fits inside boxWidth x boxHeight.
+ * Uses React state synchronized in useLayoutEffect (plus ResizeObserver,
+ * document.fonts.ready, and beforeprint) so parent re-renders never reset
+ * the fitted font size back to baseFontSize.
  */
 export default function AutoFitLabelText({
     html,
@@ -47,30 +41,49 @@ export default function AutoFitLabelText({
     color = '#000000',
     backgroundColor = 'transparent',
     padding = 4,
-    minFontSize = 7,
+    minFontSize = 6,
     isVariable = false,
     extraStyle,
 }: AutoFitLabelTextProps) {
     const containerRef = useRef<HTMLDivElement>(null);
 
     const hasTemplateNewlines = (rawContent || '').includes('\n');
-    const availW = Math.max(12, boxWidth - padding * 2);
-    const availH = Math.max(10, boxHeight - padding * 2);
+    const availWProp = Math.max(12, boxWidth - padding * 2);
+    const availHProp = Math.max(10, boxHeight - padding * 2);
 
     const mode: 'single' | 'rows' | 'wrap' = hasTemplateNewlines
         ? 'rows'
-        : availH < baseFontSize * Math.max(lineHeight, 1.1) * 1.65
+        : availHProp < baseFontSize * Math.max(lineHeight, 1.1) * 1.65
         ? 'single'
         : 'wrap';
 
     const lines = mode === 'rows' ? html.split('\n') : [];
 
-    const fitText = () => {
+    // Persisted fitted styles so re-renders never revert DOM fontSize
+    const [singleFontSize, setSingleFontSize] = useState<number>(baseFontSize);
+    const [wrapStyle, setWrapStyle] = useState<{ fontSize: number; lineHeight: number }>({
+        fontSize: baseFontSize,
+        lineHeight,
+    });
+    const [rowsStyle, setRowsStyle] = useState<{
+        rowHeight: number;
+        fontSizes: number[];
+        wrapFlags: boolean[];
+    }>({
+        rowHeight: baseFontSize * lineHeight,
+        fontSizes: lines.map(() => baseFontSize),
+        wrapFlags: lines.map(() => false),
+    });
+
+    const fitText = useCallback(() => {
         const container = containerRef.current;
         if (!container) return;
 
-        const maxW = Math.max(12, container.clientWidth - padding * 2);
-        const maxH = Math.max(10, container.clientHeight - padding * 2);
+        // Fall back to explicit boxWidth/boxHeight if clientWidth is 0 (e.g. hidden container)
+        const measuredW = container.clientWidth > 4 ? container.clientWidth : boxWidth;
+        const measuredH = container.clientHeight > 4 ? container.clientHeight : boxHeight;
+        const maxW = Math.max(12, measuredW - padding * 2 - 4);
+        const maxH = Math.max(10, measuredH - padding * 2);
         const effectiveMin = Math.min(minFontSize, baseFontSize);
 
         if (mode === 'single') {
@@ -82,7 +95,8 @@ export default function AutoFitLabelText({
 
             // Quick check at baseFontSize
             inner.style.fontSize = `${baseFontSize}px`;
-            if (inner.scrollWidth <= maxW + 0.5 && inner.scrollHeight <= maxH + 2) {
+            if (inner.scrollWidth <= maxW && inner.scrollHeight <= maxH + 2) {
+                setSingleFontSize((prev) => (Math.abs(prev - baseFontSize) > 0.2 ? baseFontSize : prev));
                 return;
             }
 
@@ -90,10 +104,10 @@ export default function AutoFitLabelText({
             let hi = baseFontSize;
             let best = effectiveMin;
 
-            for (let i = 0; i < 12; i++) {
+            for (let i = 0; i < 14; i++) {
                 const mid = (lo + hi) / 2;
                 inner.style.fontSize = `${mid}px`;
-                const fitsW = inner.scrollWidth <= maxW + 0.5;
+                const fitsW = inner.scrollWidth <= maxW;
                 const fitsH = inner.scrollHeight <= maxH + 2;
                 if (fitsW && fitsH) {
                     best = mid;
@@ -103,7 +117,9 @@ export default function AutoFitLabelText({
                 }
             }
 
-            inner.style.fontSize = `${Math.floor(best * 2) / 2}px`;
+            const finalSize = Math.max(effectiveMin, Math.floor(best * 2) / 2);
+            inner.style.fontSize = `${finalSize}px`;
+            setSingleFontSize((prev) => (Math.abs(prev - finalSize) > 0.2 ? finalSize : prev));
             return;
         }
 
@@ -119,13 +135,18 @@ export default function AutoFitLabelText({
             const rowHeightPx = naturalRowHeight * vScale;
             const maxRowFont = Math.max(effectiveMin, baseFontSize * vScale);
 
+            const nextFontSizes: number[] = [];
+            const nextWrapFlags: boolean[] = [];
+
             for (const row of rowNodes) {
                 row.style.height = `${rowHeightPx}px`;
                 row.style.lineHeight = `${rowHeightPx}px`;
                 row.style.whiteSpace = 'pre';
                 row.style.fontSize = `${maxRowFont}px`;
 
-                if (row.scrollWidth <= maxW + 0.5) {
+                if (row.scrollWidth <= maxW) {
+                    nextFontSizes.push(maxRowFont);
+                    nextWrapFlags.push(false);
                     continue;
                 }
 
@@ -133,10 +154,10 @@ export default function AutoFitLabelText({
                 let hi = maxRowFont;
                 let best = effectiveMin;
 
-                for (let i = 0; i < 12; i++) {
+                for (let i = 0; i < 14; i++) {
                     const mid = (lo + hi) / 2;
                     row.style.fontSize = `${mid}px`;
-                    if (row.scrollWidth <= maxW + 0.5) {
+                    if (row.scrollWidth <= maxW) {
                         best = mid;
                         lo = mid;
                     } else {
@@ -144,16 +165,30 @@ export default function AutoFitLabelText({
                     }
                 }
 
-                row.style.fontSize = `${Math.floor(best * 2) / 2}px`;
+                const finalSize = Math.max(effectiveMin, Math.floor(best * 2) / 2);
+                row.style.fontSize = `${finalSize}px`;
 
-                // Extreme fallback: if still wider at minFontSize, allow wrapping inside row
-                if (row.scrollWidth > maxW + 1) {
+                const stillOverflows = row.scrollWidth > maxW + 1;
+                if (stillOverflows) {
                     row.style.whiteSpace = 'pre-wrap';
                     row.style.wordBreak = 'break-word';
                     row.style.lineHeight = '1.15';
                     row.style.height = 'auto';
                 }
+
+                nextFontSizes.push(finalSize);
+                nextWrapFlags.push(stillOverflows);
             }
+
+            setRowsStyle((prev) => {
+                const sameLen = prev.fontSizes.length === nextFontSizes.length;
+                const same =
+                    sameLen &&
+                    Math.abs(prev.rowHeight - rowHeightPx) < 0.2 &&
+                    prev.fontSizes.every((v, i) => Math.abs(v - nextFontSizes[i]) < 0.2) &&
+                    prev.wrapFlags.every((v, i) => v === nextWrapFlags[i]);
+                return same ? prev : { rowHeight: rowHeightPx, fontSizes: nextFontSizes, wrapFlags: nextWrapFlags };
+            });
             return;
         }
 
@@ -167,23 +202,27 @@ export default function AutoFitLabelText({
         inner.style.fontSize = `${baseFontSize}px`;
         inner.style.lineHeight = String(lineHeight);
 
-        if (inner.scrollHeight <= maxH + 1 && inner.scrollWidth <= maxW + 1) {
+        if (inner.scrollHeight <= maxH + 1 && inner.scrollWidth <= maxW + 2) {
+            setWrapStyle((prev) =>
+                Math.abs(prev.fontSize - baseFontSize) < 0.2 && Math.abs(prev.lineHeight - lineHeight) < 0.02
+                    ? prev
+                    : { fontSize: baseFontSize, lineHeight }
+            );
             return;
         }
 
-        // First try slightly tighter lineHeight when shrinking
         let lo = effectiveMin;
         let hi = baseFontSize;
         let best = effectiveMin;
 
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < 14; i++) {
             const mid = (lo + hi) / 2;
             const ratio = baseFontSize > 0 ? mid / baseFontSize : 1;
-            const adjustedLH = Math.max(1.12, Math.min(lineHeight, 1.12 + (lineHeight - 1.12) * ratio));
+            const adjustedLH = Math.max(1.1, Math.min(lineHeight, 1.1 + (lineHeight - 1.1) * ratio));
             inner.style.fontSize = `${mid}px`;
             inner.style.lineHeight = String(adjustedLH);
 
-            if (inner.scrollHeight <= maxH + 1 && inner.scrollWidth <= maxW + 1) {
+            if (inner.scrollHeight <= maxH + 1 && inner.scrollWidth <= maxW + 2) {
                 best = mid;
                 lo = mid;
             } else {
@@ -191,28 +230,47 @@ export default function AutoFitLabelText({
             }
         }
 
-        const finalSize = Math.floor(best * 2) / 2;
+        const finalSize = Math.max(effectiveMin, Math.floor(best * 2) / 2);
         const finalRatio = baseFontSize > 0 ? finalSize / baseFontSize : 1;
-        const finalLH = Math.max(1.12, Math.min(lineHeight, 1.12 + (lineHeight - 1.12) * finalRatio));
+        const finalLH = Math.round(Math.max(1.1, Math.min(lineHeight, 1.1 + (lineHeight - 1.1) * finalRatio)) * 100) / 100;
         inner.style.fontSize = `${finalSize}px`;
         inner.style.lineHeight = String(finalLH);
-    };
+
+        setWrapStyle((prev) =>
+            Math.abs(prev.fontSize - finalSize) < 0.2 && Math.abs(prev.lineHeight - finalLH) < 0.02
+                ? prev
+                : { fontSize: finalSize, lineHeight: finalLH }
+        );
+    }, [mode, boxWidth, boxHeight, baseFontSize, lineHeight, padding, minFontSize]);
 
     useLayoutEffect(() => {
         fitText();
-    }, [html, rawContent, boxWidth, boxHeight, baseFontSize, fontFamily, fontWeight, lineHeight, textAlign, padding, minFontSize]);
+    }, [fitText, html, rawContent, fontFamily, fontWeight, textAlign]);
 
     useEffect(() => {
         let cancelled = false;
+        const runFit = () => {
+            if (!cancelled) fitText();
+        };
+
         if (typeof document !== 'undefined' && document.fonts?.ready) {
-            document.fonts.ready.then(() => {
-                if (!cancelled) fitText();
-            });
+            document.fonts.ready.then(runFit).catch(() => {});
         }
+
+        let ro: ResizeObserver | null = null;
+        if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
+            ro = new ResizeObserver(runFit);
+            ro.observe(containerRef.current);
+        }
+
+        window.addEventListener('beforeprint', runFit);
+
         return () => {
             cancelled = true;
+            if (ro) ro.disconnect();
+            window.removeEventListener('beforeprint', runFit);
         };
-    }, [html, boxWidth, boxHeight, baseFontSize]);
+    }, [fitText]);
 
     const justifyContent =
         textAlign === 'center' ? 'center' : textAlign === 'right' ? 'flex-end' : 'flex-start';
@@ -248,7 +306,7 @@ export default function AutoFitLabelText({
                     style={{
                         display: 'inline-block',
                         flexShrink: 0,
-                        fontSize: `${baseFontSize}px`,
+                        fontSize: `${singleFontSize}px`,
                         lineHeight: 1.08,
                         whiteSpace: 'pre',
                     }}
@@ -261,21 +319,26 @@ export default function AutoFitLabelText({
     if (mode === 'rows') {
         return (
             <div ref={containerRef} style={baseContainerStyle}>
-                {lines.map((lineHtml, idx) => (
-                    <div
-                        key={idx}
-                        data-autofit-row="true"
-                        style={{
-                            fontSize: `${baseFontSize}px`,
-                            height: `${baseFontSize * lineHeight}px`,
-                            lineHeight: `${baseFontSize * lineHeight}px`,
-                            whiteSpace: 'pre',
-                            textAlign,
-                            overflow: 'hidden',
-                        }}
-                        dangerouslySetInnerHTML={{ __html: lineHtml || '&nbsp;' }}
-                    />
-                ))}
+                {lines.map((lineHtml, idx) => {
+                    const rowFs = rowsStyle.fontSizes[idx] ?? baseFontSize;
+                    const shouldWrap = rowsStyle.wrapFlags[idx] ?? false;
+                    return (
+                        <div
+                            key={idx}
+                            data-autofit-row="true"
+                            style={{
+                                fontSize: `${rowFs}px`,
+                                height: shouldWrap ? 'auto' : `${rowsStyle.rowHeight}px`,
+                                lineHeight: shouldWrap ? '1.15' : `${rowsStyle.rowHeight}px`,
+                                whiteSpace: shouldWrap ? 'pre-wrap' : 'pre',
+                                wordBreak: shouldWrap ? 'break-word' : undefined,
+                                textAlign,
+                                overflow: 'hidden',
+                            }}
+                            dangerouslySetInnerHTML={{ __html: lineHtml || '&nbsp;' }}
+                        />
+                    );
+                })}
             </div>
         );
     }
@@ -285,8 +348,8 @@ export default function AutoFitLabelText({
             <div
                 style={{
                     width: '100%',
-                    fontSize: `${baseFontSize}px`,
-                    lineHeight,
+                    fontSize: `${wrapStyle.fontSize}px`,
+                    lineHeight: wrapStyle.lineHeight,
                     whiteSpace: 'pre-wrap',
                     overflowWrap: 'break-word',
                     wordBreak: 'break-word',
