@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { getProductsPaginated, createProduct, updateProduct } from '@/actions/products';
+import { getProductsPaginated, updateProduct } from '@/actions/products';
 import { syncAllExternalProducts, getIntegrationSummary } from '@/actions/integration';
 import { updateSystemUsdRate } from '@/actions/currency';
 import { PRODUCT_CATEGORY_LABELS, formatCurrency } from '@/lib/constants';
@@ -221,8 +221,8 @@ export default function ProductsPage() {
             stock: parseInt(fd.get('stock') as string),
         };
         try {
-            if (editing) { await updateProduct(editing.id, data); }
-            else { await createProduct(data); }
+            if (!editing) return;
+            await updateProduct(editing.id, data);
             setShowForm(false);
             setEditing(null);
             loadProducts();
@@ -270,7 +270,6 @@ export default function ProductsPage() {
                         </span>
                         {syncing ? 'Senkronize Ediliyor...' : 'SatisiniTakipEt Senkronize Et'}
                     </button>
-                    <button className="btn btn-primary" onClick={() => { setEditing(null); setShowForm(true); }}>➕ Yeni Ürün</button>
                 </div>
             </div>
 
