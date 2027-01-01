@@ -267,7 +267,29 @@ function TicketsContent() {
                                             <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-tertiary)' }}>{ticket.model}</div>
                                         </td>
                                         <td style={{ fontSize: 'var(--font-size-xs)' }}>
-                                            {REQUEST_TYPE_LABELS[ticket.requestType]}
+                                            {ticket.hasWarranty && (
+                                                <div style={{ marginBottom: '2px' }}>
+                                                    <span
+                                                        style={{
+                                                            display: 'inline-flex',
+                                                            alignItems: 'center',
+                                                            gap: '3px',
+                                                            fontSize: '10px',
+                                                            fontWeight: 700,
+                                                            padding: '1px 6px',
+                                                            borderRadius: '4px',
+                                                            background: 'rgba(16, 185, 129, 0.16)',
+                                                            color: '#059669',
+                                                            border: '1px solid rgba(16, 185, 129, 0.35)',
+                                                            whiteSpace: 'nowrap',
+                                                            lineHeight: '14px',
+                                                        }}
+                                                    >
+                                                        🛡️ Servis Garantili
+                                                    </span>
+                                                </div>
+                                            )}
+                                            <div>{REQUEST_TYPE_LABELS[ticket.requestType]}</div>
                                         </td>
                                         <td>
                                             {ticket.status === 'IPTAL'
