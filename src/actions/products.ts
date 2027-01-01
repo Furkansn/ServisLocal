@@ -40,6 +40,101 @@ export async function getProducts(filters?: { category?: string; search?: string
     }));
 }
 
+export async function getProductsPaginated(params?: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    category?: string;
+    source?: string;
+    stock?: string;
+    sortField?: 'name' | 'externalSource' | 'sku' | 'category' | 'price' | 'cost' | 'stock';
+    sortDirection?: 'asc' | 'desc';
+}) {
+    const page = Math.max(1, params?.page || 1);
+    const pageSize = Math.min(100, Math.max(10, params?.pageSize || 25));
+    const sortField = params?.sortField || 'name';
+    const sortDirection: 'asc' | 'desc' = params?.sortDirection === 'desc' ? 'desc' : 'asc';
+
+    const where: any = { isActive: true };
+
+    if (params?.category && params.category !== 'ALL') {
+        where.category = params.category;
+    }
+
+    if (params?.source === 'LED') {
+        where.externalSource = 'COMPANY_A_LED';
+    } else if (params?.source === 'SCREEN') {
+        where.externalSource = 'COMPANY_B_SCREEN';
+    } else if (params?.source === 'LOCAL') {
+        where.externalSource = null;
+    }
+
+    if (params?.stock === 'IN_STOCK') {
+        where.stock = { gt: 0 };
+    } else if (params?.stock === 'OUT_OF_STOCK') {
+        where.stock = { lte: 0 };
+    } else if (params?.stock === 'LOW_STOCK') {
+        where.stock = { gt: 0, lte: 3 };
+    }
+
+    if (params?.search && params.search.trim()) {
+        const variants = getSearchVariants(params.search.trim());
+        where.OR = variants.flatMap(v => [
+            { name: { contains: v, mode: 'insensitive' as const } },
+            { sku: { contains: v, mode: 'insensitive' as const } },
+        ]);
+    }
+
+    const orderBy: any =
+        sortField === 'externalSource'
+            ? [{ externalSource: { sort: sortDirection, nulls: 'last' } }, { name: 'asc' }]
+            : sortField === 'sku'
+            ? [{ sku: { sort: sortDirection, nulls: 'last' } }, { name: 'asc' }]
+            : sortField === 'cost'
+            ? [{ cost: { sort: sortDirection, nulls: 'last' } }, { name: 'asc' }]
+            : [{ [sortField]: sortDirection }, { name: 'asc' }];
+
+    const [items, filteredCount, totalCount] = await Promise.all([
+        prisma.product.findMany({
+            where,
+            orderBy,
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+            select: {
+                id: true,
+                name: true,
+                sku: true,
+                category: true,
+                price: true,
+                cost: true,
+                stock: true,
+                isActive: true,
+                externalSource: true,
+                originalCurrency: true,
+                originalPrice: true,
+                originalCost: true,
+            },
+        }),
+        prisma.product.count({ where }),
+        prisma.product.count({ where: { isActive: true } }),
+    ]);
+
+    return {
+        items: items.map(p => ({
+            ...p,
+            price: Number(p.price),
+            cost: p.cost ? Number(p.cost) : null,
+            originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
+            originalCost: p.originalCost ? Number(p.originalCost) : null,
+        })),
+        filteredCount,
+        totalCount,
+        page,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil(filteredCount / pageSize)),
+    };
+}
+
 export async function getProductById(id: string) {
     const product = await prisma.product.findUnique({ where: { id } });
     if (!product) return null;

@@ -35,6 +35,9 @@ async function getRemoteApiBaseUrl(): Promise<string> {
     if (process.env.SATISINITAKIPET_URL) {
         return process.env.SATISINITAKIPET_URL;
     }
+    if (process.env.NODE_ENV === 'production') {
+        return 'https://www.satisinitakipet.com';
+    }
     try {
         const testRes = await fetch('http://localhost:3001/api/servisplus', {
             method: 'HEAD',

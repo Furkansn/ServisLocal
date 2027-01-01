@@ -1,40 +1,42 @@
 'use client';
 
-import { useState, useEffect, useTransition, useMemo } from 'react';
-import { getProducts, createProduct, updateProduct } from '@/actions/products';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { getProductsPaginated, createProduct, updateProduct } from '@/actions/products';
 import { syncAllExternalProducts, getIntegrationSummary } from '@/actions/integration';
 import { updateSystemUsdRate } from '@/actions/currency';
 import { PRODUCT_CATEGORY_LABELS, formatCurrency } from '@/lib/constants';
 
-type Product = Awaited<ReturnType<typeof getProducts>>[0];
+type Product = Awaited<ReturnType<typeof getProductsPaginated>>['items'][0];
 
 const FILTER_CATEGORIES = ['ALL', 'SCREEN', 'LED', 'LGP', 'ACCESSORY', 'OTHER'];
 const MANUAL_CATEGORIES = ['ACCESSORY', 'LGP', 'OTHER'];
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
 
 type SortField = 'name' | 'externalSource' | 'sku' | 'category' | 'price' | 'cost' | 'stock';
 type SortDirection = 'asc' | 'desc';
 
 export default function ProductsPage() {
     const [products, setProducts] = useState<Product[]>([]);
+    const [filteredCount, setFilteredCount] = useState(0);
+    const [totalDbCount, setTotalDbCount] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
+
     const [categoryFilter, setCategoryFilter] = useState('ALL');
     const [sourceFilter, setSourceFilter] = useState('ALL');
     const [stockFilter, setStockFilter] = useState('ALL');
     const [search, setSearch] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [sortField, setSortField] = useState<SortField>('name');
     const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
-    const [isPending, startTransition] = useTransition();
+    const [isLoading, setIsLoading] = useState(true);
+
+    // Prevent stale out-of-order responses from overwriting newer filters
+    const requestSeqRef = useRef(0);
 
     // Modal state for manual product
     const [showForm, setShowForm] = useState(false);
     const [editing, setEditing] = useState<Product | null>(null);
-    const [formName, setFormName] = useState('');
-    const [formCategory, setFormCategory] = useState<'ACCESSORY' | 'LGP' | 'OTHER'>('ACCESSORY');
-    const [formSku, setFormSku] = useState('');
-    const [formPrice, setFormPrice] = useState('');
-    const [formCost, setFormCost] = useState('');
-    const [formStock, setFormStock] = useState('0');
     const [formError, setFormError] = useState('');
 
     // Integration state
@@ -53,6 +55,87 @@ export default function ProductsPage() {
     const [isSavingRate, setIsSavingRate] = useState(false);
     const [rateSuccessMessage, setRateSuccessMessage] = useState(false);
 
+    // Debounce search input without triggering extra mount calls
+    useEffect(() => {
+        const t = setTimeout(() => {
+            setDebouncedSearch(search);
+        }, 280);
+        return () => clearTimeout(t);
+    }, [search]);
+
+    const loadProducts = useCallback(async () => {
+        const seq = ++requestSeqRef.current;
+        setIsLoading(true);
+        try {
+            const res = await getProductsPaginated({
+                page: currentPage,
+                pageSize: PAGE_SIZE,
+                search: debouncedSearch.trim() || undefined,
+                category: categoryFilter,
+                source: sourceFilter,
+                stock: stockFilter,
+                sortField,
+                sortDirection,
+            });
+            if (seq !== requestSeqRef.current) return;
+            setProducts(res.items);
+            setFilteredCount(res.filteredCount);
+            setTotalDbCount(res.totalCount);
+            setTotalPages(res.totalPages);
+        } catch (err) {
+            console.error('Products load error:', err);
+        } finally {
+            if (seq === requestSeqRef.current) {
+                setIsLoading(false);
+            }
+        }
+    }, [currentPage, debouncedSearch, categoryFilter, sourceFilter, stockFilter, sortField, sortDirection]);
+
+    useEffect(() => {
+        loadProducts();
+    }, [loadProducts]);
+
+    const loadSummary = useCallback(async () => {
+        try {
+            const sum = await getIntegrationSummary();
+            setIntegrationSummary(sum);
+            if (sum?.usdRate) {
+                setUsdRateInput(prev => prev || sum.usdRate.toString());
+            }
+            return sum;
+        } catch {
+            return null;
+        }
+    }, []);
+
+    // One-time summary load + silent delta sync only if older than 10 minutes
+    useEffect(() => {
+        let cancelled = false;
+        loadSummary().then((sum) => {
+            if (cancelled || !sum) return;
+            const lastTime = sum.lastSyncAt ? new Date(sum.lastSyncAt).getTime() : 0;
+            if (Date.now() - lastTime > 10 * 60 * 1000) {
+                syncAllExternalProducts()
+                    .then((res: any) => {
+                        if (cancelled) return;
+                        const changed =
+                            (res?.updatedCount && res.updatedCount > 0) ||
+                            (res?.ledCount && res.ledCount > 0) ||
+                            (res?.screenCount && res.screenCount > 0);
+                        if (changed) {
+                            loadProducts();
+                            loadSummary();
+                        }
+                    })
+                    .catch(() => {});
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const handleSaveUsdRate = async () => {
         const parsed = parseFloat(usdRateInput.replace(',', '.'));
         if (isNaN(parsed) || parsed <= 0) {
@@ -68,8 +151,7 @@ export default function ProductsPage() {
                 setUsdRateInput(res.rate.toString());
                 setRateSuccessMessage(true);
                 setTimeout(() => setRateSuccessMessage(false), 2500);
-                // Reload products so updated TRY prices show immediately
-                load();
+                loadProducts();
             } else {
                 alert(res.error || 'Dolar kuru güncellenirken hata oluştu.');
             }
@@ -79,40 +161,6 @@ export default function ProductsPage() {
             setIsSavingRate(false);
         }
     };
-
-    const load = () => {
-        startTransition(async () => {
-            const data = await getProducts({
-                search: search.trim() || undefined,
-            });
-            setProducts(data);
-            getIntegrationSummary().then(sum => {
-                setIntegrationSummary(sum);
-                if (sum?.usdRate) {
-                    setUsdRateInput(prev => prev || sum.usdRate.toString());
-                }
-            }).catch(() => { });
-        });
-    };
-
-    useEffect(() => { const t = setTimeout(load, 300); return () => clearTimeout(t); }, [search]);
-
-    useEffect(() => {
-        load();
-        // Auto-check: if last sync is older than 2 mins, silently sync in background
-        getIntegrationSummary().then((sum) => {
-            setIntegrationSummary(sum);
-            if (sum?.usdRate) {
-                setUsdRateInput(sum.usdRate.toString());
-            }
-            const lastTime = sum?.lastSyncAt ? new Date(sum.lastSyncAt).getTime() : 0;
-            if (Date.now() - lastTime > 2 * 60 * 1000) {
-                syncAllExternalProducts().then(() => {
-                    load();
-                }).catch(() => { });
-            }
-        }).catch(() => { });
-    }, []);
 
     // Handle column sort toggle
     const handleSort = (field: SortField) => {
@@ -125,70 +173,10 @@ export default function ProductsPage() {
         setCurrentPage(1);
     };
 
-    // Filter and sort products in-memory
-    const filteredAndSortedProducts = useMemo(() => {
-        let list = [...products];
-
-        // Category filter
-        if (categoryFilter !== 'ALL') {
-            list = list.filter(p => p.category === categoryFilter);
-        }
-
-        // Source filter
-        if (sourceFilter === 'LED') {
-            list = list.filter(p => p.externalSource === 'COMPANY_A_LED');
-        } else if (sourceFilter === 'SCREEN') {
-            list = list.filter(p => p.externalSource === 'COMPANY_B_SCREEN');
-        } else if (sourceFilter === 'LOCAL') {
-            list = list.filter(p => !p.externalSource);
-        }
-
-        // Stock filter
-        if (stockFilter === 'IN_STOCK') {
-            list = list.filter(p => p.stock > 0);
-        } else if (stockFilter === 'OUT_OF_STOCK') {
-            list = list.filter(p => p.stock <= 0);
-        } else if (stockFilter === 'LOW_STOCK') {
-            list = list.filter(p => p.stock > 0 && p.stock <= 3);
-        }
-
-        // Sorting
-        list.sort((a, b) => {
-            let res = 0;
-            if (sortField === 'name') {
-                res = a.name.localeCompare(b.name, 'tr-TR');
-            } else if (sortField === 'sku') {
-                res = (a.sku || '').localeCompare(b.sku || '', 'tr-TR');
-            } else if (sortField === 'category') {
-                res = a.category.localeCompare(b.category);
-            } else if (sortField === 'externalSource') {
-                const srcA = a.externalSource || 'LOCAL';
-                const srcB = b.externalSource || 'LOCAL';
-                res = srcA.localeCompare(srcB);
-            } else if (sortField === 'price') {
-                res = Number(a.price) - Number(b.price);
-            } else if (sortField === 'cost') {
-                res = Number(a.cost || 0) - Number(b.cost || 0);
-            } else if (sortField === 'stock') {
-                res = a.stock - b.stock;
-            }
-            return sortDirection === 'asc' ? res : -res;
-        });
-
-        return list;
-    }, [products, categoryFilter, sourceFilter, stockFilter, sortField, sortDirection]);
-
-    // Pagination calculations
-    const totalItems = filteredAndSortedProducts.length;
-    const totalPages = Math.ceil(totalItems / PAGE_SIZE) || 1;
-    const paginatedProducts = useMemo(() => {
-        const start = (currentPage - 1) * PAGE_SIZE;
-        return filteredAndSortedProducts.slice(start, start + PAGE_SIZE);
-    }, [filteredAndSortedProducts, currentPage]);
-
     const handlePageChange = (page: number) => {
         if (page >= 1 && page <= totalPages) {
             setCurrentPage(page);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     };
 
@@ -202,7 +190,8 @@ export default function ProductsPage() {
                     success: true,
                     message: `✅ Başarılı! Zero - LED'den ${res.ledCount || 0} LED, Zero - Ekran'dan ${res.screenCount || 0} Ekran güncellendi. (USD Kuru: ₺${(res.usdRate || 0).toFixed(2)})`,
                 });
-                load();
+                loadProducts();
+                loadSummary();
             } else {
                 setSyncResult({
                     success: false,
@@ -234,8 +223,12 @@ export default function ProductsPage() {
         try {
             if (editing) { await updateProduct(editing.id, data); }
             else { await createProduct(data); }
-            setShowForm(false); setEditing(null); load();
-        } catch (err: any) { setFormError(err.message); }
+            setShowForm(false);
+            setEditing(null);
+            loadProducts();
+        } catch (err: any) {
+            setFormError(err.message);
+        }
     };
 
     const renderSortIcon = (field: SortField) => {
@@ -255,7 +248,7 @@ export default function ProductsPage() {
                 <div>
                     <h1 className="page-title">Ürünler & Stok</h1>
                     <p className="page-subtitle">
-                        Toplam {totalItems} ürün filtrelendi (Veritabanında {products.length} ürün)
+                        Toplam {filteredCount} ürün filtrelendi (Veritabanında {totalDbCount} ürün)
                     </p>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
@@ -445,7 +438,7 @@ export default function ProductsPage() {
             </div>
 
             {/* Table */}
-            <div className="table-container">
+            <div className="table-container" style={{ opacity: isLoading && products.length > 0 ? 0.65 : 1, transition: 'opacity 120ms ease' }}>
                 <table className="table">
                     <thead>
                         <tr>
@@ -502,14 +495,20 @@ export default function ProductsPage() {
                         </tr>
                     </thead>
                     <tbody>
-                        {paginatedProducts.length === 0 ? (
+                        {isLoading && products.length === 0 ? (
+                            <tr>
+                                <td colSpan={8} style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--text-tertiary)' }}>
+                                    Ürünler yükleniyor...
+                                </td>
+                            </tr>
+                        ) : products.length === 0 ? (
                             <tr>
                                 <td colSpan={8} style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--text-tertiary)' }}>
                                     Kriterlere uygun ürün bulunamadı.
                                 </td>
                             </tr>
                         ) : (
-                            paginatedProducts.map((p: any) => (
+                            products.map((p) => (
                                 <tr key={p.id}>
                                     <td style={{ fontWeight: 600 }}>
                                         {p.name}
@@ -574,7 +573,7 @@ export default function ProductsPage() {
                     fontSize: 'var(--font-size-sm)',
                 }}>
                     <div style={{ color: 'var(--text-secondary)' }}>
-                        Gösterilen: <strong>{(currentPage - 1) * PAGE_SIZE + 1} - {Math.min(currentPage * PAGE_SIZE, totalItems)}</strong> / Toplam <strong>{totalItems}</strong> ürün
+                        Gösterilen: <strong>{(currentPage - 1) * PAGE_SIZE + 1} - {Math.min(currentPage * PAGE_SIZE, filteredCount)}</strong> / Toplam <strong>{filteredCount}</strong> ürün
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <button
@@ -601,7 +600,6 @@ export default function ProductsPage() {
                         <div style={{ display: 'flex', gap: '4px' }}>
                             {Array.from({ length: totalPages }, (_, i) => i + 1)
                                 .filter(page => {
-                                    // Show first, last, and window around current page
                                     return page === 1 || page === totalPages || Math.abs(page - currentPage) <= 2;
                                 })
                                 .reduce((acc: (number | string)[], page, idx, arr) => {
