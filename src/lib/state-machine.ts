@@ -118,7 +118,7 @@ export const STATUS_LABELS: Record<TicketStatus, string> = {
  * Status colors for UI badges
  */
 export const STATUS_COLORS: Record<TicketStatus, string> = {
-    YENI_KAYIT: '#9CA3AF',         // gray-400
+    YENI_KAYIT: '#EF4444',         // red (Bir Atama Yapın)
     SERVIS_ISTENDI: '#3B82F6',     // blue
     TESLIM_ALINDI: '#6366F1',      // indigo
     ERTELENDI: '#F59E0B',          // amber
