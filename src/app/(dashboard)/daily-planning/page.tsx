@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { TicketStatus } from '@prisma/client';
 import { REQUEST_TYPE_LABELS, getLocalDateString } from '@/lib/constants';
 import DailyPlanPrintModal from '@/components/service/DailyPlanPrintModal';
+import BulkPrintModal from '@/components/service/BulkPrintModal';
 
 type ServiceRecord = Awaited<ReturnType<typeof getDailyServiceRecords>>[0];
 
@@ -35,6 +36,7 @@ export default function DailyPlanningPage() {
 
     // Print Modal State
     const [showPrintModal, setShowPrintModal] = useState(false);
+    const [showBulkPrintModal, setShowBulkPrintModal] = useState(false);
 
     // Manual Task Modal State
     const [showTaskModal, setShowTaskModal] = useState(false);
@@ -279,8 +281,27 @@ export default function DailyPlanningPage() {
                     </div>
                 </div>
 
-                {/* Action Buttons: Add Task & Landscape Print */}
+                {/* Action Buttons: Bulk Print, Landscape Print & Add Task */}
                 <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setShowBulkPrintModal(true)}
+                        title="Bugünkü servis cihazları için toplu A4 Fiş veya Rulo Etiket yazdır"
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            fontWeight: 700,
+                            background: 'rgba(245, 158, 11, 0.12)',
+                            color: '#d97706',
+                            border: '1px solid rgba(245, 158, 11, 0.35)',
+                        }}
+                    >
+                        <span>🏷️</span>
+                        <span>Toplu Çıktı (Fiş / Etiket)</span>
+                    </button>
+
                     <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -665,6 +686,15 @@ export default function DailyPlanningPage() {
                 isOpen={showPrintModal}
                 onClose={() => setShowPrintModal(false)}
                 records={records}
+                personnelList={personnel}
+                dateStr={selectedDate}
+            />
+
+            {/* Bulk Ticket / Label Print Modal */}
+            <BulkPrintModal
+                isOpen={showBulkPrintModal}
+                onClose={() => setShowBulkPrintModal(false)}
+                records={displayOrder.map(id => records.find(r => r.id === id)).filter(Boolean)}
                 personnelList={personnel}
                 dateStr={selectedDate}
             />

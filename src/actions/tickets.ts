@@ -240,6 +240,50 @@ export async function getTicketById(id: string) {
     };
 }
 
+export async function getTicketsByIds(ids: string[]) {
+    const cleanIds = Array.from(new Set(ids.map(s => s.trim()).filter(Boolean)));
+    if (cleanIds.length === 0) return [];
+
+    const tickets = await prisma.repairTicket.findMany({
+        where: { id: { in: cleanIds } },
+        include: {
+            customer: true,
+            repairer: true,
+            brand: true,
+            accessories: {
+                include: {
+                    product: { select: { name: true } },
+                },
+                orderBy: { createdAt: 'asc' },
+            },
+            serviceRecords: {
+                orderBy: { scheduledDate: 'asc' },
+            },
+        },
+    });
+
+    const map = new Map(
+        tickets.map(ticket => [
+            ticket.id,
+            {
+                ...ticket,
+                repairPrice: Number(ticket.repairPrice),
+                repairItems: (ticket as any).repairItems || [],
+                totalAmount: Number(ticket.totalAmount),
+                paidAmount: Number(ticket.paidAmount),
+                accessories: ticket.accessories.map(a => ({
+                    ...a,
+                    unitPrice: Number(a.unitPrice),
+                    totalPrice: Number(a.totalPrice),
+                })),
+            },
+        ])
+    );
+
+    // Preserve exact order requested (e.g. daily-planning route order)
+    return cleanIds.map(id => map.get(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
+}
+
 // ─── Change Ticket Status ────────────────────────────────
 
 export async function changeTicketStatus(ticketId: string, newStatus: TicketStatus, notes?: string) {
