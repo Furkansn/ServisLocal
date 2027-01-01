@@ -852,6 +852,19 @@ function ServiceRecordCard({
                             <span className="badge" style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
                                 🛠 {REQUEST_TYPE_LABELS[ticket?.requestType as keyof typeof REQUEST_TYPE_LABELS] || '—'}
                             </span>
+                            {ticket?.hasWarranty && (
+                                <span
+                                    className="badge"
+                                    style={{
+                                        background: 'rgba(16, 185, 129, 0.14)',
+                                        color: '#059669',
+                                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                                        fontWeight: 700,
+                                    }}
+                                >
+                                    🛡️ Servis Garantili
+                                </span>
+                            )}
                             {status && (
                                 <span className="badge" style={{ ...statusBadgeStyle }}>
                                     {STATUS_LABELS[status]}

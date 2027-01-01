@@ -68,6 +68,7 @@ const PREVIEW_DATA: Record<string, string> = {
     deviceCondition: 'Ekran kırık, ayakları yok',
     totalAmount: '₺12.000,00',
     status: 'Kabul Edildi',
+    warranty: 'Servis Garantili',
 };
 
 const MOCK_REPAIR_ITEMS = [

@@ -167,6 +167,19 @@ export default function ServiceMapPage() {
                                         <Link href={`/tickets/${order.ticket.id}`} style={{ fontWeight: 700, fontSize: '14px', textDecoration: 'underline' }}>
                                             {order.ticket.ticketNo}
                                         </Link>
+                                        {(order.ticket as any)?.hasWarranty && (
+                                            <span style={{
+                                                fontSize: '10.5px',
+                                                fontWeight: 700,
+                                                padding: '2px 7px',
+                                                borderRadius: '4px',
+                                                background: 'rgba(16, 185, 129, 0.14)',
+                                                color: '#059669',
+                                                border: '1px solid rgba(16, 185, 129, 0.35)',
+                                            }}>
+                                                🛡️ Garantili
+                                            </span>
+                                        )}
                                     </div>
                                     <span style={{
                                         fontSize: '11px',

@@ -544,6 +544,22 @@ export default function ServiceProcessPage() {
                         >
                             {isPickup ? '📥 Teslim Alınacak' : '📤 Teslim Edilecek'}
                         </span>
+                        {ticket?.hasWarranty && (
+                            <span
+                                style={{
+                                    padding: '4px 9px',
+                                    borderRadius: '20px',
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    whiteSpace: 'nowrap',
+                                    background: 'rgba(16, 185, 129, 0.15)',
+                                    color: '#059669',
+                                    border: '1px solid rgba(16, 185, 129, 0.35)',
+                                }}
+                            >
+                                🛡️ Servis Garantili
+                            </span>
+                        )}
                         <span
                             style={{
                                 fontFamily: 'monospace',

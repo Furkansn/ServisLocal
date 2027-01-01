@@ -92,6 +92,7 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
             model: ticket.model || '',
             totalAmount: formatAmount(Number(ticket.totalAmount || 0)),
             status: STATUS_LABELS[ticket.status as keyof typeof STATUS_LABELS] || ticket.status || '',
+            warranty: ticket.hasWarranty ? 'Servis Garantili' : '',
         };
 
         Object.entries(replacements).forEach(([key, val]) => {
@@ -584,8 +585,13 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
 
                         {/* Middle Section: Form Title & Customer info */}
                         <div style={{ marginBottom: '25px' }}>
-                            <h2 style={{ fontSize: '15px', fontWeight: 800, color: '#111827', margin: '0 0 12px 0' }}>
-                                {ticket.brand?.name} Tv {REQUEST_TYPE_LABELS[ticket.requestType as keyof typeof REQUEST_TYPE_LABELS] || 'Cihaz'} Tamir Teslim Formu
+                            <h2 style={{ fontSize: '15px', fontWeight: 800, color: '#111827', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <span>{ticket.brand?.name} Tv {REQUEST_TYPE_LABELS[ticket.requestType as keyof typeof REQUEST_TYPE_LABELS] || 'Cihaz'} Tamir Teslim Formu</span>
+                                {ticket.hasWarranty && (
+                                    <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: '#dcfce7', color: '#15803d', border: '1px solid #86efac' }}>
+                                        🛡️ SERVİS GARANTİLİ
+                                    </span>
+                                )}
                             </h2>
                             <div style={{ fontSize: '13px', color: '#111827', fontWeight: 700, lineHeight: '1.6' }}>
                                 <div>{customerName}</div>

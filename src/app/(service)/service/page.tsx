@@ -1316,6 +1316,20 @@ function WorkOrderCard({
                         <span className="badge" style={{ background: 'rgba(0,0,0,0.05)', color: 'var(--text-secondary)', fontSize: '10px' }}>
                             🛠 {REQUEST_TYPE_LABELS[(order.ticket as any)?.requestType as keyof typeof REQUEST_TYPE_LABELS] || '—'}
                         </span>
+                        {(order.ticket as any)?.hasWarranty && (
+                            <span
+                                className="badge"
+                                style={{
+                                    background: 'rgba(16, 185, 129, 0.14)',
+                                    color: '#059669',
+                                    border: '1px solid rgba(16, 185, 129, 0.35)',
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                }}
+                            >
+                                🛡️ Servis Garantili
+                            </span>
+                        )}
                     </div>
                 </div>
 

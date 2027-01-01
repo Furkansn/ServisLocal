@@ -221,11 +221,26 @@ export default function CompletedRepairsPage() {
                                     onClick={() => setActiveId(isExpanded ? null : repair.id)}
                                 >
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                             <span style={{ fontWeight: 700, fontFamily: 'monospace', fontSize: '13px' }}>{repair.ticketNo}</span>
                                             <span className={`badge badge-priority-${repair.priority}`} style={{ fontSize: '10px', padding: '1px 5px' }}>
                                                 {PRIORITY_LABELS[repair.priority]}
                                             </span>
+                                            {(repair as any).hasWarranty && (
+                                                <span
+                                                    className="badge"
+                                                    style={{
+                                                        background: 'rgba(16, 185, 129, 0.14)',
+                                                        color: '#059669',
+                                                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                                                        fontSize: '10px',
+                                                        padding: '1px 6px',
+                                                        fontWeight: 700,
+                                                    }}
+                                                >
+                                                    🛡️ Garantili
+                                                </span>
+                                            )}
                                         </div>
                                         <span className="badge" style={{ background: `${STATUS_COLORS[repair.status]}20`, color: STATUS_COLORS[repair.status], fontSize: '11px', padding: '2px 6px' }}>
                                             {STATUS_LABELS[repair.status]}

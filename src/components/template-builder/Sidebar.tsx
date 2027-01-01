@@ -73,6 +73,7 @@ export default function Sidebar({ onAddElement }: SidebarProps) {
         { key: 'totalAmount', label: '💰 Toplam Tutar', desc: 'Genel toplam tutar (totalAmount)' },
         { key: 'pickupDate', label: '🚗 Servis/Teslim Tarihi', desc: 'Planlanan servis tarihi (pickupDate)' },
         { key: 'status', label: '⚙️ Fiş Durumu', desc: 'Güncel fiş statüsü (status)' },
+        { key: 'warranty', label: '🛡️ Servis Garantisi', desc: 'Garantiliyse "Servis Garantili" yazar (warranty)' },
     ];
 
     const handleDragStart = (e: React.DragEvent, type: string) => {

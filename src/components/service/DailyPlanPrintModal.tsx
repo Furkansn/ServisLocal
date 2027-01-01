@@ -81,6 +81,7 @@ export default function DailyPlanPrintModal({
         let pickups = 0;
         let deliveries = 0;
         let tasks = 0;
+        let warrantyCount = 0;
         let totalToCollect = 0;
 
         filteredRecords.forEach(r => {
@@ -89,6 +90,7 @@ export default function DailyPlanPrintModal({
             else if (r.type === 'TASK') tasks++;
 
             if (r.ticket) {
+                if (r.ticket.hasWarranty) warrantyCount++;
                 const rem = Number(r.ticket.remainingAmount ?? (Number(r.ticket.totalAmount || 0) - Number(r.ticket.paidAmount || 0)));
                 if (rem > 0 && r.type === 'DELIVERY') {
                     totalToCollect += rem;
@@ -96,7 +98,7 @@ export default function DailyPlanPrintModal({
             }
         });
 
-        return { pickups, deliveries, tasks, totalToCollect, total: filteredRecords.length };
+        return { pickups, deliveries, tasks, warrantyCount, totalToCollect, total: filteredRecords.length };
     }, [filteredRecords]);
 
     if (!isOpen) return null;
@@ -159,6 +161,7 @@ export default function DailyPlanPrintModal({
                         <span style={{ color: '#0284c7' }}>📥 Alma: {stats.pickups}</span>
                         <span style={{ color: '#7c3aed' }}>📤 Teslim: {stats.deliveries}</span>
                         {stats.tasks > 0 && <span style={{ color: '#d97706' }}>📋 Görev: {stats.tasks}</span>}
+                        {stats.warrantyCount > 0 && <span style={{ color: '#059669', fontWeight: 700 }}>🛡️ Garantili: {stats.warrantyCount}</span>}
                     </div>
                     {stats.totalToCollect > 0 && (
                         <div style={{ marginTop: '2px', fontWeight: 800, color: '#dc2626' }}>
@@ -390,6 +393,25 @@ export default function DailyPlanPrintModal({
                                         {requestTypeLabel && (
                                             <div style={{ fontSize: '9px', color: '#475569', marginTop: '1px', fontWeight: 500 }}>
                                                 {requestTypeLabel}
+                                            </div>
+                                        )}
+                                        {!isTask && ticket?.hasWarranty && (
+                                            <div style={{ marginTop: '3px' }}>
+                                                <span
+                                                    style={{
+                                                        background: '#dcfce7',
+                                                        color: '#15803d',
+                                                        border: '1px solid #86efac',
+                                                        padding: '1px 5px',
+                                                        borderRadius: '3px',
+                                                        fontWeight: 800,
+                                                        fontSize: '8.5px',
+                                                        display: 'inline-block',
+                                                        whiteSpace: 'nowrap',
+                                                    }}
+                                                >
+                                                    🛡️ SERVİS GARANTİLİ
+                                                </span>
                                             </div>
                                         )}
                                     </td>
