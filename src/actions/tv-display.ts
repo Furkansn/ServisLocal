@@ -77,11 +77,14 @@ export async function getTvDisplayData() {
         TicketStatus.TAMAMLANDI,
     ];
 
-    // 2. Completed / Processed Tickets (GÜNLÜK: where technician entered operations today OR status moved to completed/tested/etc. today)
+    // 2. Completed / Processed Tickets (GÜNLÜK: exclude cancelled/returned tickets, and ignore reverted statusHistory when current status is no longer completed)
     const completedTicketsTodayRaw = await prisma.repairTicket.findMany({
         where: {
+            status: {
+                notIn: [TicketStatus.IPTAL, TicketStatus.IADE],
+            },
             OR: [
-                // 1) An operation was performed today
+                // 1) An active operation was performed today (if deleted/cancelled, no longer matches)
                 {
                     operations: {
                         some: {
@@ -92,8 +95,11 @@ export async function getTvDisplayData() {
                         },
                     },
                 },
-                // 2) Status transitioned to completed/tested/etc. today
+                // 2) Currently in a completed status AND transitioned to completed today
                 {
+                    status: {
+                        in: COMPLETED_STATUSES,
+                    },
                     statusHistory: {
                         some: {
                             createdAt: {
@@ -106,7 +112,7 @@ export async function getTvDisplayData() {
                         },
                     },
                 },
-                // 3) Or ticket has completed status and was updated today
+                // 3) Currently in a completed status AND updated today
                 {
                     status: {
                         in: COMPLETED_STATUSES,

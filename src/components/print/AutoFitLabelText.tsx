@@ -48,7 +48,6 @@ export default function AutoFitLabelText({
     const containerRef = useRef<HTMLDivElement>(null);
 
     const hasTemplateNewlines = (rawContent || '').includes('\n');
-    const availWProp = Math.max(12, boxWidth - padding * 2);
     const availHProp = Math.max(10, boxHeight - padding * 2);
 
     const mode: 'single' | 'rows' | 'wrap' = hasTemplateNewlines
@@ -82,7 +81,7 @@ export default function AutoFitLabelText({
         // Fall back to explicit boxWidth/boxHeight if clientWidth is 0 (e.g. hidden container)
         const measuredW = container.clientWidth > 4 ? container.clientWidth : boxWidth;
         const measuredH = container.clientHeight > 4 ? container.clientHeight : boxHeight;
-        const maxW = Math.max(12, measuredW - padding * 2 - 4);
+        const maxW = Math.max(12, measuredW - padding * 2);
         const maxH = Math.max(10, measuredH - padding * 2);
         const effectiveMin = Math.min(minFontSize, baseFontSize);
 
@@ -90,12 +89,13 @@ export default function AutoFitLabelText({
             const inner = container.firstElementChild as HTMLElement | null;
             if (!inner) return;
 
+            const singleMaxW = Math.max(12, maxW - 2);
             inner.style.whiteSpace = 'pre';
             inner.style.lineHeight = '1.08';
 
             // Quick check at baseFontSize
             inner.style.fontSize = `${baseFontSize}px`;
-            if (inner.scrollWidth <= maxW && inner.scrollHeight <= maxH + 2) {
+            if (inner.scrollWidth <= singleMaxW && inner.scrollHeight <= maxH + 2) {
                 setSingleFontSize((prev) => (Math.abs(prev - baseFontSize) > 0.2 ? baseFontSize : prev));
                 return;
             }
@@ -107,7 +107,7 @@ export default function AutoFitLabelText({
             for (let i = 0; i < 14; i++) {
                 const mid = (lo + hi) / 2;
                 inner.style.fontSize = `${mid}px`;
-                const fitsW = inner.scrollWidth <= maxW;
+                const fitsW = inner.scrollWidth <= singleMaxW;
                 const fitsH = inner.scrollHeight <= maxH + 2;
                 if (fitsW && fitsH) {
                     best = mid;
@@ -134,17 +134,23 @@ export default function AutoFitLabelText({
             const vScale = totalNaturalHeight > maxH + 1 ? maxH / totalNaturalHeight : 1;
             const rowHeightPx = naturalRowHeight * vScale;
             const maxRowFont = Math.max(effectiveMin, baseFontSize * vScale);
+            const rowMaxW = Math.max(12, maxW - 2);
 
             const nextFontSizes: number[] = [];
             const nextWrapFlags: boolean[] = [];
 
             for (const row of rowNodes) {
+                const span = row.querySelector<HTMLElement>('[data-autofit-row-text="true"]');
+                if (!span) continue;
+
                 row.style.height = `${rowHeightPx}px`;
                 row.style.lineHeight = `${rowHeightPx}px`;
-                row.style.whiteSpace = 'pre';
-                row.style.fontSize = `${maxRowFont}px`;
+                span.style.display = 'inline-block';
+                span.style.whiteSpace = 'pre';
+                span.style.fontSize = `${maxRowFont}px`;
 
-                if (row.scrollWidth <= maxW) {
+                // Measure true intrinsic text width on the inline-block span (NOT the block div!)
+                if (span.scrollWidth <= rowMaxW) {
                     nextFontSizes.push(maxRowFont);
                     nextWrapFlags.push(false);
                     continue;
@@ -156,8 +162,8 @@ export default function AutoFitLabelText({
 
                 for (let i = 0; i < 14; i++) {
                     const mid = (lo + hi) / 2;
-                    row.style.fontSize = `${mid}px`;
-                    if (row.scrollWidth <= maxW) {
+                    span.style.fontSize = `${mid}px`;
+                    if (span.scrollWidth <= rowMaxW) {
                         best = mid;
                         lo = mid;
                     } else {
@@ -166,12 +172,13 @@ export default function AutoFitLabelText({
                 }
 
                 const finalSize = Math.max(effectiveMin, Math.floor(best * 2) / 2);
-                row.style.fontSize = `${finalSize}px`;
+                span.style.fontSize = `${finalSize}px`;
 
-                const stillOverflows = row.scrollWidth > maxW + 1;
+                const stillOverflows = span.scrollWidth > rowMaxW + 1;
                 if (stillOverflows) {
-                    row.style.whiteSpace = 'pre-wrap';
-                    row.style.wordBreak = 'break-word';
+                    span.style.display = 'block';
+                    span.style.whiteSpace = 'pre-wrap';
+                    span.style.wordBreak = 'break-word';
                     row.style.lineHeight = '1.15';
                     row.style.height = 'auto';
                 }
@@ -202,7 +209,8 @@ export default function AutoFitLabelText({
         inner.style.fontSize = `${baseFontSize}px`;
         inner.style.lineHeight = String(lineHeight);
 
-        if (inner.scrollHeight <= maxH + 1 && inner.scrollWidth <= maxW + 2) {
+        const wrapMaxW = inner.clientWidth > 4 ? inner.clientWidth : maxW;
+        if (inner.scrollHeight <= maxH + 1 && inner.scrollWidth <= wrapMaxW + 1) {
             setWrapStyle((prev) =>
                 Math.abs(prev.fontSize - baseFontSize) < 0.2 && Math.abs(prev.lineHeight - lineHeight) < 0.02
                     ? prev
@@ -222,7 +230,7 @@ export default function AutoFitLabelText({
             inner.style.fontSize = `${mid}px`;
             inner.style.lineHeight = String(adjustedLH);
 
-            if (inner.scrollHeight <= maxH + 1 && inner.scrollWidth <= maxW + 2) {
+            if (inner.scrollHeight <= maxH + 1 && inner.scrollWidth <= wrapMaxW + 1) {
                 best = mid;
                 lo = mid;
             } else {
@@ -327,16 +335,23 @@ export default function AutoFitLabelText({
                             key={idx}
                             data-autofit-row="true"
                             style={{
-                                fontSize: `${rowFs}px`,
                                 height: shouldWrap ? 'auto' : `${rowsStyle.rowHeight}px`,
                                 lineHeight: shouldWrap ? '1.15' : `${rowsStyle.rowHeight}px`,
-                                whiteSpace: shouldWrap ? 'pre-wrap' : 'pre',
-                                wordBreak: shouldWrap ? 'break-word' : undefined,
                                 textAlign,
                                 overflow: 'hidden',
                             }}
-                            dangerouslySetInnerHTML={{ __html: lineHtml || '&nbsp;' }}
-                        />
+                        >
+                            <span
+                                data-autofit-row-text="true"
+                                style={{
+                                    display: shouldWrap ? 'block' : 'inline-block',
+                                    fontSize: `${rowFs}px`,
+                                    whiteSpace: shouldWrap ? 'pre-wrap' : 'pre',
+                                    wordBreak: shouldWrap ? 'break-word' : undefined,
+                                }}
+                                dangerouslySetInnerHTML={{ __html: lineHtml || '&nbsp;' }}
+                            />
+                        </div>
                     );
                 })}
             </div>
