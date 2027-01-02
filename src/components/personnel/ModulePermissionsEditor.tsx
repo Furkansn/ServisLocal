@@ -44,7 +44,11 @@ export function ModulePermissionsEditor({
         const next = { ...value };
         const targets = [
             ...(canAccessWeb ? WEB_MODULES : []),
-            ...(canAccessMobile ? MOBILE_MODULES : []),
+            ...(canAccessMobile
+                ? MOBILE_MODULES
+                : canAccessWeb
+                    ? MOBILE_MODULES.filter((m) => m.allowOnWeb)
+                    : []),
         ];
         for (const m of targets) {
             next[m.key] = level === 'edit' && m.viewOnlyModule ? 'view' : level;
@@ -477,7 +481,7 @@ export function ModulePermissionsEditor({
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: '#10b981' }}>
                         <Smartphone size={14} />
-                        <span>Mobil / Saha & Atölye Ekranları ({MOBILE_MODULES.length})</span>
+                        <span>Mobil / Saha &amp; Atölye Ekranları ({MOBILE_MODULES.length})</span>
                     </div>
                 </div>
 
@@ -485,6 +489,24 @@ export function ModulePermissionsEditor({
                     <div className="perm-grid">
                         {MOBILE_MODULES.map(renderModuleCard)}
                     </div>
+                ) : canAccessWeb ? (
+                    <>
+                        <div className="perm-grid">
+                            {MOBILE_MODULES.filter((m) => m.allowOnWeb).map(renderModuleCard)}
+                        </div>
+                        <div
+                            style={{
+                                padding: '10px 12px',
+                                borderRadius: '8px',
+                                background: 'var(--bg-secondary)',
+                                border: '1px dashed var(--border-primary)',
+                                fontSize: '11.5px',
+                                color: 'var(--text-tertiary)',
+                            }}
+                        >
+                            ℹ️ <strong>Mobil Erişimi Kapalı:</strong> Telefon tarayıcısından giriş ve Saha Servis Paneli kapalıdır; ancak <strong>Atölye Teknisyen Paneli (/technician)</strong> Web üzerinden erişilebilir.
+                        </div>
+                    </>
                 ) : (
                     <div
                         style={{
@@ -496,7 +518,7 @@ export function ModulePermissionsEditor({
                             color: 'var(--text-tertiary)',
                         }}
                     >
-                        🔒 <strong>Mobil Erişimi Kapalı:</strong> Bu kullanıcı telefon tarayıcısından veya Saha/Atölye ekranlarından giriş yapamaz. Açmak için yukarıdan &quot;Mobil Erişimi&quot;ni açın.
+                        🔒 <strong>Web ve Mobil Erişimi Kapalı:</strong> Bu kullanıcı hiçbir ekrandan giriş yapamaz.
                     </div>
                 )}
             </div>

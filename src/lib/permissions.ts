@@ -12,6 +12,8 @@ export interface AppModuleDefinition {
     section: 'main' | 'settings' | 'mobile';
     /** Modules that are inherently view-only (no write/edit actions) */
     viewOnlyModule?: boolean;
+    /** Mobile-section module that is also accessible via desktop Web when canAccessWeb is enabled */
+    allowOnWeb?: boolean;
 }
 
 export const ROLE_LABELS: Record<string, string> = {
@@ -169,9 +171,10 @@ export const APP_MODULES: AppModuleDefinition[] = [
         label: 'Atölye Teknisyen Paneli',
         href: '/technician',
         icon: '🔧',
-        description: 'Mobil atölye aktif tamirler, parça takma ve tamamlananlar',
+        description: 'Web ve mobil atölye aktif tamirler, parça takma ve tamamlananlar',
         group: 'mobile',
         section: 'mobile',
+        allowOnWeb: true,
     },
 ];
 
@@ -440,8 +443,11 @@ export function resolveModuleLevel(
     if (mod?.group === 'web' && canAccessWeb === false) {
         return 'none';
     }
-    if (mod?.group === 'mobile' && canAccessMobile === false) {
-        return 'none';
+    if (mod?.group === 'mobile') {
+        const allowedViaWeb = Boolean(mod.allowOnWeb) && canAccessWeb !== false;
+        if (canAccessMobile === false && !allowedViaWeb) {
+            return 'none';
+        }
     }
 
     // Explicit per-user permission overrides role defaults
