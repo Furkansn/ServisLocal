@@ -494,11 +494,19 @@ export function getModuleKeyForPathname(pathname: string): string | null {
 
 export function getFirstAllowedPath(
     opts: ModulePermissionOptions,
-    preferMobile: boolean = false
+    preferMobile: boolean = false,
+    preferredMobileMode?: 'service' | 'technician' | string | null
 ): string | null {
+    const orderedMobile =
+        preferredMobileMode === 'technician'
+            ? [...MOBILE_MODULES].sort((a, b) => (a.key === 'technician' ? -1 : b.key === 'technician' ? 1 : 0))
+            : preferredMobileMode === 'service'
+            ? [...MOBILE_MODULES].sort((a, b) => (a.key === 'service' ? -1 : b.key === 'service' ? 1 : 0))
+            : MOBILE_MODULES;
+
     const ordered = preferMobile
-        ? [...MOBILE_MODULES, ...WEB_MODULES]
-        : [...WEB_MODULES, ...MOBILE_MODULES];
+        ? [...orderedMobile, ...WEB_MODULES]
+        : [...WEB_MODULES, ...orderedMobile];
 
     for (const mod of ordered) {
         if (canViewModule(mod.key, opts)) {

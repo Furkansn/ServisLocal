@@ -13,6 +13,7 @@ import {
 export default auth((req) => {
     const { pathname, searchParams } = req.nextUrl;
     const isLoggedIn = !!req.auth?.user?.id;
+    const userId = req.auth?.user?.id as string | undefined;
     const user = req.auth?.user as any;
     const roles: string[] = Array.isArray(user?.roles) ? user.roles : [];
     const superAdmin = isSuperAdminRole(roles);
@@ -20,6 +21,9 @@ export default auth((req) => {
     const canAccessMobile: boolean = superAdmin ? true : user?.canAccessMobile !== false;
     const permissions: PermissionsMap | null = user?.permissions || null;
     const isMobileDevice = isMobileUserAgent(req.headers.get('user-agent'));
+    const preferredMobileMode = userId
+        ? req.cookies.get(`sl_mode_${userId}`)?.value || null
+        : null;
 
     const permOpts = { roles, permissions, canAccessWeb, canAccessMobile };
 
@@ -37,7 +41,7 @@ export default auth((req) => {
                 if (isMobileDevice && !canAccessMobile) return NextResponse.next();
                 if (!isMobileDevice && !canAccessWeb) return NextResponse.next();
             }
-            const target = getFirstAllowedPath(permOpts, isMobileDevice);
+            const target = getFirstAllowedPath(permOpts, isMobileDevice, preferredMobileMode);
             if (target) {
                 return NextResponse.redirect(new URL(target, req.url));
             }
@@ -79,7 +83,7 @@ export default auth((req) => {
             if (requiresEdit && canViewModule(moduleKey, permOpts)) {
                 return NextResponse.redirect(new URL('/tickets', req.url));
             }
-            const fallback = getFirstAllowedPath(permOpts, isMobileDevice);
+            const fallback = getFirstAllowedPath(permOpts, isMobileDevice, preferredMobileMode);
             if (fallback && fallback !== pathname) {
                 return NextResponse.redirect(new URL(fallback, req.url));
             }
@@ -87,7 +91,29 @@ export default auth((req) => {
         }
     }
 
-    return NextResponse.next();
+    const res = NextResponse.next();
+
+    // Persist last visited Saha / Atölye mode per user (skip background prefetches)
+    const isPrefetch =
+        req.headers.get('next-router-prefetch') === '1' ||
+        req.headers.get('purpose') === 'prefetch';
+    if (!isPrefetch && userId) {
+        if (pathname === '/service' || pathname.startsWith('/service/')) {
+            res.cookies.set(`sl_mode_${userId}`, 'service', {
+                path: '/',
+                maxAge: 60 * 60 * 24 * 365,
+                sameSite: 'lax',
+            });
+        } else if (pathname === '/technician' || pathname.startsWith('/technician/')) {
+            res.cookies.set(`sl_mode_${userId}`, 'technician', {
+                path: '/',
+                maxAge: 60 * 60 * 24 * 365,
+                sameSite: 'lax',
+            });
+        }
+    }
+
+    return res;
 });
 
 export const config = {

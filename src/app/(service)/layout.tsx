@@ -45,6 +45,14 @@ function MobileHeaderNav({ title, icon }: { title: string; icon: string }) {
         }
     }, []);
 
+    // Remember last active mode (Saha) for users with both Saha & Atölye access
+    useEffect(() => {
+        const uid = (session?.user as any)?.id;
+        if (uid && pathname.startsWith('/service')) {
+            document.cookie = `sl_mode_${uid}=service; path=/; max-age=31536000; SameSite=Lax`;
+        }
+    }, [session, pathname]);
+
     const toggleTheme = () => {
         if (theme === 'light') {
             document.documentElement.removeAttribute('data-theme');
