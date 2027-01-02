@@ -461,7 +461,8 @@ function CustomersUnifiedContent() {
                                         name="address"
                                         className="form-textarea"
                                         value={formData.address}
-                                        onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                                        onChange={(e) => setFormData({ ...formData, address: e.target.value.toLocaleUpperCase('tr-TR') })}
+                                        style={{ textTransform: 'uppercase' }}
                                         placeholder="Açık adres..."
                                         rows={2}
                                     />

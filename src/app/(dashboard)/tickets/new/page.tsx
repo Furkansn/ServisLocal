@@ -816,7 +816,8 @@ export default function NewTicketPage() {
                                     <textarea
                                         className="form-textarea"
                                         value={newCustomer.address}
-                                        onChange={(e) => setNewCustomer({ ...newCustomer, address: e.target.value })}
+                                        onChange={(e) => setNewCustomer({ ...newCustomer, address: e.target.value.toLocaleUpperCase('tr-TR') })}
+                                        style={{ textTransform: 'uppercase' }}
                                         required={newCustomer.type === 'INDIVIDUAL'}
                                         rows={2}
                                     />

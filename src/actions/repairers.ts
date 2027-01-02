@@ -68,10 +68,10 @@ export async function createRepairer(formData: FormData) {
         if (!session?.user?.id) return { success: false, error: 'Yetkisiz işlem: Lütfen giriş yapınız' };
 
         const data = {
-            name: ((formData.get('name') as string) || '').trim(),
+            name: ((formData.get('name') as string) || '').trim().toLocaleUpperCase('tr-TR'),
             phone: ((formData.get('phone') as string) || '').trim(),
             taxId: ((formData.get('taxId') as string) || '').trim(),
-            address: (formData.get('address') as string)?.trim() || undefined,
+            address: (formData.get('address') as string)?.trim().toLocaleUpperCase('tr-TR') || undefined,
             city: ((formData.get('city') as string) || '').trim(),
             district: ((formData.get('district') as string) || '').trim(),
         };
@@ -106,10 +106,10 @@ export async function updateRepairer(id: string, formData: FormData) {
         if (!existing) return { success: false, error: 'Tamirci bulunamadı' };
 
         const data = {
-            name: ((formData.get('name') as string) || '').trim(),
+            name: ((formData.get('name') as string) || '').trim().toLocaleUpperCase('tr-TR'),
             phone: ((formData.get('phone') as string) || '').trim(),
             taxId: ((formData.get('taxId') as string) || '').trim(),
-            address: (formData.get('address') as string)?.trim() || undefined,
+            address: (formData.get('address') as string)?.trim().toLocaleUpperCase('tr-TR') || undefined,
             city: ((formData.get('city') as string) || '').trim(),
             district: ((formData.get('district') as string) || '').trim(),
         };
