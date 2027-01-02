@@ -132,7 +132,8 @@ export default function TVDisplayPage() {
     }
 
     const todayFormatted = data?.todayDateStr ? formatDate(new Date(data.todayDateStr)) : formatDate(new Date());
-    const maxTechCount = Math.max(1, ...(data?.technicianStats || []).map((t) => t.completedCount));
+    const activeTechnicianStats = (data?.technicianStats || []).filter((t) => t.completedCount > 0);
+    const maxTechCount = Math.max(1, ...activeTechnicianStats.map((t) => t.completedCount));
 
     return (
         <div
@@ -690,12 +691,12 @@ export default function TVDisplayPage() {
                         </div>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                            {(!data?.technicianStats || data.technicianStats.length === 0) ? (
+                            {activeTechnicianStats.length === 0 ? (
                                 <div style={{ fontSize: '12px', color: 'var(--tv-text-faint)', textAlign: 'center', padding: '8px 0' }}>
-                                    Teknisyen tanımı bulunmuyor.
+                                    Bugün henüz tamamlanan tamir bulunmuyor.
                                 </div>
                             ) : (
-                                data.technicianStats.map((tech) => {
+                                activeTechnicianStats.map((tech) => {
                                     const pct = Math.round((tech.completedCount / maxTechCount) * 100);
                                     return (
                                         <div key={tech.id} style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>

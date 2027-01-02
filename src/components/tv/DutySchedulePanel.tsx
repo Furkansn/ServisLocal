@@ -695,7 +695,7 @@ export default function DutySchedulePanel() {
                                 </span>
                             </div>
                             <span style={{ fontSize: '10.5px', color: 'var(--tv-text-faint)', fontWeight: 500 }}>
-                                Çöp & Mutfak
+                                Sadece Çöp
                             </span>
                         </div>
 
@@ -787,6 +787,20 @@ export default function DutySchedulePanel() {
                                     }}
                                 >
                                     Tuvalet Günü
+                                </span>
+                            )}
+                            {todayDay?.isMopDay && todayDay.isWorkday && (
+                                <span
+                                    style={{
+                                        fontSize: '10px',
+                                        fontWeight: 700,
+                                        color: '#8B5CF6',
+                                        background: 'rgba(139, 92, 246, 0.12)',
+                                        padding: '2px 7px',
+                                        borderRadius: '999px',
+                                    }}
+                                >
+                                    Paspas Günü
                                 </span>
                             )}
                         </div>

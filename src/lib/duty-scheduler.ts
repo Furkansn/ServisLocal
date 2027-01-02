@@ -30,7 +30,7 @@ export const DUTY_TASKS: Record<DutyTaskKey, DutyTaskMeta> = {
         icon: '🧹',
         weight: 1,
         serviceEligible: false,
-        cadence: 'DAILY',
+        cadence: 'EVERY_2_WORKDAYS',
         color: '#a78bfa',
         bg: 'rgba(167, 139, 250, 0.16)',
         border: 'rgba(167, 139, 250, 0.45)',
@@ -51,7 +51,7 @@ export const DUTY_TASKS: Record<DutyTaskKey, DutyTaskMeta> = {
         label: 'Mutfak',
         icon: '🍽️',
         weight: 1,
-        serviceEligible: true,
+        serviceEligible: false,
         cadence: 'DAILY',
         color: '#34d399',
         bg: 'rgba(52, 211, 153, 0.16)',
@@ -127,6 +127,7 @@ export interface ComputedDutyDay {
     holidayExceptionId?: string;
     isWorkday: boolean;
     isToiletDay: boolean;
+    isMopDay: boolean;
     serviceMemberId: string | null;
     serviceMemberName: string | null;
     memberStatuses: MemberDayStatus[];
@@ -366,18 +367,22 @@ export function computeDutySchedule(params: {
 
         const assignments: DutyTaskAssignment[] = [];
         let isToiletDay = false;
+        let isMopDay = false;
 
         if (isWorkday) {
+            // Tuvalet and Paspas both run every 2 workdays on alternating days so daily workload stays balanced
             isToiletDay = workdayIndex % 2 === 0;
+            isMopDay = workdayIndex % 2 === 1;
             const availableIds = memberStatuses
                 .filter((s) => s.status === 'AVAILABLE')
                 .map((s) => s.memberId);
 
             if (availableIds.length > 0) {
-                // Order tasks heaviest-first so TOILET (2p) is fairly placed first
+                // Order tasks heaviest/non-service first, with TRASH (service-eligible) last
+                // so the 2-person spread rule always places the service person on TRASH when needed
                 const todayTasks: DutyTaskKey[] = isToiletDay
-                    ? ['TOILET', 'MOP', 'TRASH', 'KITCHEN']
-                    : ['MOP', 'TRASH', 'KITCHEN'];
+                    ? ['TOILET', 'KITCHEN', 'TRASH']
+                    : ['MOP', 'KITCHEN', 'TRASH'];
 
                 const todayWeight: Record<string, number> = {};
                 const assignedSet = new Set<string>();
@@ -387,7 +392,7 @@ export function computeDutySchedule(params: {
                     const taskKey = todayTasks[tIdx];
                     const meta = DUTY_TASKS[taskKey];
 
-                    // Service person rule: on service week, can ONLY do TRASH or KITCHEN
+                    // Service person rule: on service week, can ONLY do TRASH
                     // (unless nobody else is available today at all)
                     let candidates = meta.serviceEligible
                         ? [...availableIds]
@@ -476,6 +481,7 @@ export function computeDutySchedule(params: {
             holidayExceptionId: holidayExc?.id,
             isWorkday,
             isToiletDay,
+            isMopDay,
             serviceMemberId: serviceMember?.id || null,
             serviceMemberName: serviceMember?.name || null,
             memberStatuses,

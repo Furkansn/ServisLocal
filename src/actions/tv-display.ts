@@ -186,26 +186,29 @@ export async function getTvDisplayData() {
         },
     });
 
-    // Count completed repairs per technician TODAY
-    const technicianStats = technicians.map(tech => {
-        const completedCount = completedTicketsToday.filter(t => {
-            const didOpToday = t.operations.some((op: any) => {
-                const d = new Date(op.createdAt);
-                return d >= todayStart && d <= todayEnd && op.performedById === tech.id;
-            });
-            if (didOpToday) return true;
+    // Count completed repairs per technician TODAY (hide technicians with 0 repairs today)
+    const technicianStats = technicians
+        .map(tech => {
+            const completedCount = completedTicketsToday.filter(t => {
+                const didOpToday = t.operations.some((op: any) => {
+                    const d = new Date(op.createdAt);
+                    return d >= todayStart && d <= todayEnd && op.performedById === tech.id;
+                });
+                if (didOpToday) return true;
 
-            const assignedId = t.assignedTechnicianId;
-            const opPerformedById = t.operations[0]?.performedById;
-            return assignedId === tech.id || opPerformedById === tech.id;
-        }).length;
+                const assignedId = t.assignedTechnicianId;
+                const opPerformedById = t.operations[0]?.performedById;
+                return assignedId === tech.id || opPerformedById === tech.id;
+            }).length;
 
-        return {
-            id: tech.id,
-            name: tech.name,
-            completedCount,
-        };
-    });
+            return {
+                id: tech.id,
+                name: tech.name,
+                completedCount,
+            };
+        })
+        .filter(tech => tech.completedCount > 0)
+        .sort((a, b) => b.completedCount - a.completedCount || a.name.localeCompare(b.name, 'tr'));
 
     // Counts for waiting tickets breakdown
     const waitingCustomerCount = waitingTicketsRaw.filter(t => t.customerType === 'INDIVIDUAL' || !!t.customerId).length;
