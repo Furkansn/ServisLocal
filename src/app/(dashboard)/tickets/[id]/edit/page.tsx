@@ -32,7 +32,8 @@ export default function EditTicketPage() {
     const [serviceDate, setServiceDate] = useState('');
     const [servicePersonnelId, setServicePersonnelId] = useState('');
     const [repairPrice, setRepairPrice] = useState<string | number>('');
-    const [repairItems, setRepairItems] = useState<{ type: string, price: string }[]>([]);
+    const [currency, setCurrency] = useState<'TRY' | 'USD'>('TRY');
+    const [repairItems, setRepairItems] = useState<{ type: string; customType?: string; price: string }[]>([]);
 
     // Search / lookup data
     const [customerSearch, setCustomerSearch] = useState('');
@@ -82,14 +83,28 @@ export default function EditTicketPage() {
                 setHasWarranty(ticketData.hasWarranty);
                 setNotes(ticketData.notes || '');
                 setRepairPrice(Number(ticketData.repairPrice) || '');
+                const ticketCurrency = (ticketData as any).currency === 'USD' && ticketData.customerType === 'REPAIRER' ? 'USD' : 'TRY';
+                setCurrency(ticketCurrency);
 
-                const parsedItems = (ticketData as any).repairItems && typeof (ticketData as any).repairItems === 'string' 
-                    ? JSON.parse((ticketData as any).repairItems) 
+                const parsedItems = (ticketData as any).repairItems && typeof (ticketData as any).repairItems === 'string'
+                    ? JSON.parse((ticketData as any).repairItems)
                     : (ticketData as any).repairItems;
                 if (parsedItems && Array.isArray(parsedItems) && parsedItems.length > 0) {
-                    setRepairItems(parsedItems.map(item => ({ type: item.type, price: item.price ? Number(item.price).toLocaleString('tr-TR') : '' })));
+                    setRepairItems(
+                        parsedItems.map((item: any) => ({
+                            type: item.type,
+                            customType: item.customType || '',
+                            price: item.price !== undefined && item.price !== null && item.price !== ''
+                                ? Number(item.price).toLocaleString('tr-TR')
+                                : '',
+                        }))
+                    );
                 } else {
-                    setRepairItems([{ type: ticketData.requestType, price: ticketData.repairPrice ? Number(ticketData.repairPrice).toLocaleString('tr-TR') : '' }]);
+                    setRepairItems([{
+                        type: ticketData.requestType,
+                        customType: '',
+                        price: ticketData.repairPrice ? Number(ticketData.repairPrice).toLocaleString('tr-TR') : '',
+                    }]);
                 }
 
                 if (ticketData.customer) setSelectedCustomer(ticketData.customer);
@@ -157,13 +172,18 @@ export default function EditTicketPage() {
                     serialNo: serialNo || null,
                     hasWarranty,
                     notes: notes || null,
+                    currency: customerType === 'REPAIRER' ? currency : 'TRY',
                     repairPrice: repairItems.reduce((acc, item) => {
                         const cleanPrice = item.price.replace(/\./g, '').replace(',', '.');
                         return acc + Number(cleanPrice || 0);
                     }, 0),
                     repairItems: repairItems.map(i => {
                         const cleanPrice = i.price.replace(/\./g, '').replace(',', '.');
-                        return { type: i.type, price: Number(cleanPrice || 0) };
+                        return {
+                            type: i.type,
+                            ...(i.type === 'OTHER' && i.customType ? { customType: i.customType } : {}),
+                            price: Number(cleanPrice || 0),
+                        };
                     }),
                 });
                 router.push(`/tickets/${ticketId}`);
@@ -252,7 +272,58 @@ export default function EditTicketPage() {
                             </div>
 
                             <div className="form-group">
-                                <label className="form-label required">Tahmini Tamir Tutarları (₺)</label>
+                                {customerType === 'REPAIRER' ? (
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px', gap: '8px', flexWrap: 'wrap' }}>
+                                        <label className="form-label required" style={{ margin: 0 }}>
+                                            Tahmini Tamir Tutarları ({currency === 'USD' ? '$ USD' : '₺ TL'})
+                                        </label>
+                                        <div style={{
+                                            display: 'inline-flex',
+                                            background: 'var(--bg-tertiary)',
+                                            padding: '2px',
+                                            borderRadius: '20px',
+                                            border: '1px solid var(--border-primary)',
+                                            gap: '2px',
+                                        }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => setCurrency('TRY')}
+                                                style={{
+                                                    padding: '2px 10px',
+                                                    borderRadius: '16px',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    fontSize: '11px',
+                                                    fontWeight: currency === 'TRY' ? 700 : 500,
+                                                    background: currency === 'TRY' ? 'var(--brand-primary)' : 'transparent',
+                                                    color: currency === 'TRY' ? '#fff' : 'var(--text-secondary)',
+                                                    transition: 'all 0.15s ease',
+                                                }}
+                                            >
+                                                ₺ TL
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setCurrency('USD')}
+                                                style={{
+                                                    padding: '2px 10px',
+                                                    borderRadius: '16px',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    fontSize: '11px',
+                                                    fontWeight: currency === 'USD' ? 700 : 500,
+                                                    background: currency === 'USD' ? '#10b981' : 'transparent',
+                                                    color: currency === 'USD' ? '#fff' : 'var(--text-secondary)',
+                                                    transition: 'all 0.15s ease',
+                                                }}
+                                            >
+                                                $ USD (Dolar)
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <label className="form-label required">Tahmini Tamir Tutarları (₺)</label>
+                                )}
                                 {repairItems.map((item, index) => (
                                     <div key={index} style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-2)', alignItems: 'center' }}>
                                         <select
@@ -270,6 +341,20 @@ export default function EditTicketPage() {
                                                 <option key={key} value={key}>{label}</option>
                                             ))}
                                         </select>
+                                        {item.type === 'OTHER' && (
+                                            <input
+                                                type="text"
+                                                className="form-input"
+                                                placeholder="Lütfen tür giriniz"
+                                                value={item.customType || ''}
+                                                onChange={(e) => {
+                                                    const newItems = [...repairItems];
+                                                    newItems[index].customType = e.target.value;
+                                                    setRepairItems(newItems);
+                                                }}
+                                                style={{ flex: 1 }}
+                                            />
+                                        )}
                                         <div style={{ position: 'relative', flex: 1 }}>
                                             <input
                                                 type="text"
@@ -282,10 +367,19 @@ export default function EditTicketPage() {
                                                     newItems[index].price = formatted;
                                                     setRepairItems(newItems);
                                                 }}
-                                                placeholder=""
+                                                placeholder="0"
                                                 style={{ paddingRight: '2.5rem' }}
                                             />
-                                            <span style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)' }}>₺</span>
+                                            <span style={{
+                                                position: 'absolute',
+                                                right: '1rem',
+                                                top: '50%',
+                                                transform: 'translateY(-50%)',
+                                                color: customerType === 'REPAIRER' && currency === 'USD' ? '#10b981' : 'var(--text-tertiary)',
+                                                fontWeight: 700,
+                                            }}>
+                                                {customerType === 'REPAIRER' && currency === 'USD' ? '$' : '₺'}
+                                            </span>
                                         </div>
                                         <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={() => {
                                             if (repairItems.length > 1) {
@@ -297,12 +391,17 @@ export default function EditTicketPage() {
                                     </div>
                                 ))}
                                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => {
-                                    setRepairItems([...repairItems, { type: 'OTHER', price: '' }]);
+                                    setRepairItems([...repairItems, { type: 'OTHER', customType: '', price: '' }]);
                                 }} style={{ marginTop: 'var(--space-2)', width: '100%' }}>
                                     ➕ Yeni Fiyat Kalemi Ekle
                                 </button>
                                 <div style={{ marginTop: 'var(--space-2)', fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)' }}>
-                                    Genel Toplam: <strong style={{ color: 'var(--text-primary)' }}>{repairItems.reduce((acc, item) => acc + Number(item.price.replace(/\./g, '') || 0), 0).toLocaleString('tr-TR')} ₺</strong>
+                                    Genel Toplam:{' '}
+                                    <strong style={{ color: customerType === 'REPAIRER' && currency === 'USD' ? '#10b981' : 'var(--text-primary)' }}>
+                                        {customerType === 'REPAIRER' && currency === 'USD'
+                                            ? `$ ${repairItems.reduce((acc, item) => acc + Number(item.price.replace(/\./g, '') || 0), 0).toLocaleString('tr-TR')}`
+                                            : `${repairItems.reduce((acc, item) => acc + Number(item.price.replace(/\./g, '') || 0), 0).toLocaleString('tr-TR')} ₺`}
+                                    </strong>
                                 </div>
                             </div>
                         </div>
@@ -333,6 +432,7 @@ export default function EditTicketPage() {
                                     onClick={() => {
                                         if (customerType !== 'INDIVIDUAL') {
                                             setCustomerType('INDIVIDUAL');
+                                            setCurrency('TRY');
                                             setRepairerId('');
                                             setSelectedRepairer(null);
                                         }

@@ -362,7 +362,18 @@ export async function updateTicket(ticketId: string, data: Record<string, any>) 
         throw new Error('Tahsilat kısmı tamamlanmadan (ödemenin tamamı alınmadan) fiş Tamamlandı veya Teslim Edildi durumuna alınamaz.');
     }
 
-    const fieldsToTrack = ['requestType', 'priority', 'model', 'serialNo', 'hasWarranty', 'notes', 'totalAmount', 'repairPrice'];
+    const fieldsToTrack = ['requestType', 'priority', 'model', 'serialNo', 'hasWarranty', 'notes', 'currency', 'totalAmount', 'repairPrice'];
+
+    // Normalize currency based on customerType
+    const effectiveCustomerType = data.customerType || existing.customerType;
+    if (effectiveCustomerType !== 'REPAIRER') {
+        data.currency = 'TRY';
+    } else if (data.currency !== undefined) {
+        data.currency = data.currency === 'USD' ? 'USD' : 'TRY';
+        if (data.currency === 'USD' && Number(existing.paidAmount) > 0) {
+            throw new Error('Bu fişe daha önce TL ödeme girildiği için para birimi USD olarak değiştirilemez.');
+        }
+    }
 
     // If repairPrice is changing, recalculate totalAmount
     if (data.repairPrice !== undefined) {
