@@ -161,12 +161,23 @@ export async function getActiveRepairs() {
             status: TicketStatus.TEKNISYENE_VERILDI,
         },
         include: {
-            customer: { select: { name: true, phone: true } },
-            repairer: { select: { name: true, phone: true } },
+            customer: { select: { id: true, name: true, phone: true } },
+            repairer: { select: { id: true, name: true, phone: true } },
             brand: { select: { name: true } },
             operations: {
                 include: {
                     installedProduct: { select: { name: true } },
+                },
+            },
+            serviceRecords: {
+                where: { notes: { not: null } },
+                select: { id: true, notes: true, type: true, createdAt: true },
+                orderBy: { createdAt: 'desc' },
+            },
+            _count: {
+                select: {
+                    customerNotes: true,
+                    repairerNotes: true,
                 },
             },
         },
@@ -176,12 +187,23 @@ export async function getActiveRepairs() {
         ],
     });
 
-    return tickets.map(t => ({
-        ...t,
-        repairPrice: Number(t.repairPrice),
-        totalAmount: Number(t.totalAmount),
-        paidAmount: Number(t.paidAmount),
-    }));
+    return tickets.map(t => {
+        const serviceNotesCount = (t.serviceRecords || []).filter(sr => sr.notes?.trim()).length;
+        const notesCount =
+            (t._count?.customerNotes || 0) +
+            (t._count?.repairerNotes || 0) +
+            (t.notes?.trim() ? 1 : 0) +
+            (t.deviceCondition?.trim() ? 1 : 0) +
+            serviceNotesCount;
+
+        return {
+            ...t,
+            repairPrice: Number(t.repairPrice),
+            totalAmount: Number(t.totalAmount),
+            paidAmount: Number(t.paidAmount),
+            notesCount,
+        };
+    });
 }
 
 // ─── Get Technician's Completed Repairs ──────────────────
@@ -203,12 +225,23 @@ export async function getCompletedRepairs() {
             },
         },
         include: {
-            customer: { select: { name: true, phone: true } },
-            repairer: { select: { name: true, phone: true } },
+            customer: { select: { id: true, name: true, phone: true } },
+            repairer: { select: { id: true, name: true, phone: true } },
             brand: { select: { name: true } },
             operations: {
                 include: {
                     installedProduct: { select: { id: true, name: true, stock: true, category: true } },
+                },
+            },
+            serviceRecords: {
+                where: { notes: { not: null } },
+                select: { id: true, notes: true, type: true, createdAt: true },
+                orderBy: { createdAt: 'desc' },
+            },
+            _count: {
+                select: {
+                    customerNotes: true,
+                    repairerNotes: true,
                 },
             },
         },
@@ -218,12 +251,23 @@ export async function getCompletedRepairs() {
         take: 100,
     });
 
-    return tickets.map(t => ({
-        ...t,
-        repairPrice: Number(t.repairPrice),
-        totalAmount: Number(t.totalAmount),
-        paidAmount: Number(t.paidAmount),
-    }));
+    return tickets.map(t => {
+        const serviceNotesCount = (t.serviceRecords || []).filter(sr => sr.notes?.trim()).length;
+        const notesCount =
+            (t._count?.customerNotes || 0) +
+            (t._count?.repairerNotes || 0) +
+            (t.notes?.trim() ? 1 : 0) +
+            (t.deviceCondition?.trim() ? 1 : 0) +
+            serviceNotesCount;
+
+        return {
+            ...t,
+            repairPrice: Number(t.repairPrice),
+            totalAmount: Number(t.totalAmount),
+            paidAmount: Number(t.paidAmount),
+            notesCount,
+        };
+    });
 }
 
 // ─── Update Operation ────────────────────────────────────

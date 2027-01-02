@@ -8,6 +8,7 @@ import { getActivePersonnelNames } from '@/actions/personnel';
 import { compressImage } from '@/lib/image-utils';
 import { STATUS_LABELS, STATUS_COLORS } from '@/lib/state-machine';
 import { PRIORITY_LABELS, OPERATION_TYPE_LABELS, REQUEST_TYPE_LABELS, CUSTOMER_TYPE_LABELS, formatCurrency } from '@/lib/constants';
+import TicketNotesModal, { type TicketNotesTarget } from '@/components/technician/TicketNotesModal';
 
 type Repair = Awaited<ReturnType<typeof getActiveRepairs>>[0];
 type WorkOrder = Awaited<ReturnType<typeof getMyWorkOrders>>[0];
@@ -57,6 +58,7 @@ export default function TechnicianPage() {
     const [lgps, setLgps] = useState<any[]>([]);
     const [showOp, setShowOp] = useState(false);
     const [showNav, setShowNav] = useState<string | null>(null);
+    const [notesTicket, setNotesTicket] = useState<TicketNotesTarget | null>(null);
 
     // Responsive screen detection
     const [isMobile, setIsMobile] = useState(false);
@@ -540,9 +542,62 @@ export default function TechnicianPage() {
                                             </span>
                                         )}
                                     </div>
-                                    <span className="badge" style={{ background: `${STATUS_COLORS[repair.status]}20`, color: STATUS_COLORS[repair.status], fontSize: '11px', padding: '2px 6px' }}>
-                                        {STATUS_LABELS[repair.status]}
-                                    </span>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                                        {(repair as any).notesCount > 0 ? (
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setNotesTicket(repair as any);
+                                                }}
+                                                style={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '4px',
+                                                    padding: '2px 7px',
+                                                    borderRadius: '999px',
+                                                    background: 'rgba(245, 158, 11, 0.16)',
+                                                    border: '1px solid rgba(245, 158, 11, 0.45)',
+                                                    color: '#f59e0b',
+                                                    fontSize: '10.5px',
+                                                    fontWeight: 700,
+                                                    cursor: 'pointer',
+                                                    whiteSpace: 'nowrap',
+                                                }}
+                                                title="Fiş notlarını gör veya not ekle"
+                                            >
+                                                📝 Not ({(repair as any).notesCount})
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setNotesTicket(repair as any);
+                                                }}
+                                                style={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '3px',
+                                                    padding: '2px 6px',
+                                                    borderRadius: '999px',
+                                                    background: 'transparent',
+                                                    border: '1px solid var(--border-primary)',
+                                                    color: 'var(--text-tertiary)',
+                                                    fontSize: '10px',
+                                                    fontWeight: 600,
+                                                    cursor: 'pointer',
+                                                    whiteSpace: 'nowrap',
+                                                }}
+                                                title="Bu fişe not ekle"
+                                            >
+                                                📝 +Not
+                                            </button>
+                                        )}
+                                        <span className="badge" style={{ background: `${STATUS_COLORS[repair.status]}20`, color: STATUS_COLORS[repair.status], fontSize: '11px', padding: '2px 6px' }}>
+                                            {STATUS_LABELS[repair.status]}
+                                        </span>
+                                    </div>
                                 </div>
 
                                 <div style={{ marginBottom: '4px' }}>
@@ -630,6 +685,11 @@ export default function TechnicianPage() {
 
                 {/* Operation Modal */}
                 {renderOperationModal()}
+                <TicketNotesModal
+                    ticket={notesTicket}
+                    onClose={() => setNotesTicket(null)}
+                    onNoteAdded={load}
+                />
             </div>
         );
     }
@@ -844,7 +904,22 @@ export default function TechnicianPage() {
                                             </td>
 
                                             <td>
-                                                <div style={{ display: 'flex', gap: '6px' }}>
+                                                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-xs"
+                                                        onClick={() => setNotesTicket(repair as any)}
+                                                        style={{
+                                                            fontWeight: 700,
+                                                            fontSize: '11.5px',
+                                                            background: (repair as any).notesCount > 0 ? 'rgba(245, 158, 11, 0.16)' : 'var(--bg-secondary)',
+                                                            color: (repair as any).notesCount > 0 ? '#f59e0b' : 'var(--text-secondary)',
+                                                            border: (repair as any).notesCount > 0 ? '1px solid rgba(245, 158, 11, 0.45)' : '1px solid var(--border-primary)',
+                                                        }}
+                                                        title="Fiş notlarını gör veya yeni not ekle"
+                                                    >
+                                                        {(repair as any).notesCount > 0 ? `📝 Not (${(repair as any).notesCount})` : '📝 +Not'}
+                                                    </button>
                                                     <button
                                                         className="btn btn-primary btn-xs"
                                                         onClick={() => {
@@ -882,6 +957,11 @@ export default function TechnicianPage() {
 
             {/* Modal Components */}
             {renderOperationModal()}
+            <TicketNotesModal
+                ticket={notesTicket}
+                onClose={() => setNotesTicket(null)}
+                onNoteAdded={load}
+            />
         </div>
     );
 

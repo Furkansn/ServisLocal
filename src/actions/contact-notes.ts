@@ -93,4 +93,6 @@ export async function addContactNote(
     revalidatePath('/service');
     revalidatePath('/daily-planning');
     revalidatePath('/tickets');
+    revalidatePath('/technician');
+    revalidatePath('/technician/completed');
 }
