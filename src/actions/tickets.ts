@@ -117,6 +117,26 @@ export async function getTickets(filters?: {
             where.status = {
                 notIn: [TicketStatus.TAMAMLANDI, TicketStatus.IPTAL, TicketStatus.TESLIM_EDILDI],
             };
+        } else if (filters.status === 'REPAIR_DONE') {
+            where.AND = [
+                { status: { notIn: [TicketStatus.IPTAL, TicketStatus.IADE] } },
+                {
+                    OR: [
+                        { operations: { some: {} } },
+                        {
+                            status: {
+                                in: [
+                                    TicketStatus.TAMIR_TAMAMLANDI,
+                                    TicketStatus.TESLIMAT_SERVIS_ISTENDI,
+                                    TicketStatus.TESLIM_EDILDI,
+                                    TicketStatus.ODEME_BEKLIYOR,
+                                    TicketStatus.TAMAMLANDI,
+                                ],
+                            },
+                        },
+                    ],
+                },
+            ];
         } else {
             where.status = filters.status as TicketStatus;
         }

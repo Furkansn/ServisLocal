@@ -15,12 +15,12 @@ const STATUS_FILTERS = [
     { value: 'SERVIS_ISTENDI', label: 'Servis İstendi' },
     { value: 'TESLIM_ALINDI', label: 'Teslim Alındı' },
     { value: 'TEKNISYENE_VERILDI', label: 'Teknisyene Verildi' },
+    { value: 'REPAIR_DONE', label: 'Tamir Tamamlananlar' },
     { value: 'TAMIR_TAMAMLANDI', label: 'Teslimat Bekliyor' },
     { value: 'TESLIMAT_SERVIS_ISTENDI', label: 'Teslimat Servis İstendi' },
     { value: 'TESLIM_EDILDI', label: 'Teslim Edildi' },
     { value: 'ODEME_BEKLIYOR', label: 'Ödeme Bekliyor' },
     { value: 'TAMAMLANDI', label: 'Tamamlandı' },
-    { value: 'IPTAL', label: 'İptal' },
 ];
 
 function TicketsContent() {
