@@ -39,7 +39,8 @@ export const repairerSchema = z.object({
 export const createTicketSchema = z.object({
     requestType: z.enum([
         'SCREEN_CHANGE', 'SCREEN_LED_CHANGE', 'LED_CHANGE', 'LED_LGP_CHANGE',
-        'LGP_REPAIR', 'BOARD_REPAIR', 'OTHER'
+        'LGP_REPAIR', 'BOARD_REPAIR', 'MAINBOARD_CHANGE', 'MAINBOARD_REPAIR',
+        'POWER_CHANGE', 'POWER_REPAIR', 'WARRANTY_FAULT', 'OTHER'
     ]),
     priority: z.enum(['STANDARD', 'PRIORITY', 'URGENT']).default('STANDARD'),
     customerType: z.enum(['INDIVIDUAL', 'REPAIRER']),

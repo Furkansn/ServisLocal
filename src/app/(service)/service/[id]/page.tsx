@@ -1022,7 +1022,12 @@ export default function ServiceProcessPage() {
                                 >
                                     <option value="LED_CHANGE">LED Değişimi</option>
                                     <option value="LGP_REPAIR">LGP Değişimi</option>
-                                    <option value="BOARD_REPAIR">Anakart Tamiri</option>
+                                    <option value="BOARD_REPAIR">Kart Tamiri</option>
+                                    <option value="MAINBOARD_CHANGE">Anakart Değişimi</option>
+                                    <option value="MAINBOARD_REPAIR">Anakart Onarımı</option>
+                                    <option value="POWER_CHANGE">Power Değişimi</option>
+                                    <option value="POWER_REPAIR">Power Onarımı</option>
+                                    <option value="WARRANTY_FAULT">Garantili Arıza</option>
                                     <option value="SCREEN_CHANGE">Ekran Değişimi</option>
                                     <option value="OTHER">Diğer / Özel İşlem</option>
                                 </select>

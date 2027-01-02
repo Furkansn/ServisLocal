@@ -9,6 +9,11 @@ export const REQUEST_TYPE_LABELS: Record<RequestType, string> = {
     LED_LGP_CHANGE: 'Led ve LGP Değişimi',
     LGP_REPAIR: 'LGP Değişimi',
     BOARD_REPAIR: 'Kart Tamiri',
+    MAINBOARD_CHANGE: 'Anakart Değişimi',
+    MAINBOARD_REPAIR: 'Anakart Onarımı',
+    POWER_CHANGE: 'Power Değişimi',
+    POWER_REPAIR: 'Power Onarımı',
+    WARRANTY_FAULT: 'Garantili Arıza',
     OTHER: 'Diğer',
 };
 
