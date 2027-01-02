@@ -1492,7 +1492,9 @@ select.select {
     border-top: 1px solid var(--border-primary);
     display: flex;
     z-index: 100;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-top: 6px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
   }
 
   .mobile-bottom-nav-item {
@@ -1723,7 +1725,7 @@ select.select {
 .mobile-content {
   flex: 1;
   overflow-y: auto;
-  padding-bottom: 80px;
+  padding-bottom: 112px;
 }
 
 .mobile-bottom-nav {
@@ -1734,8 +1736,10 @@ select.select {
   background: var(--bg-secondary);
   border-top: 1px solid var(--border-primary);
   display: flex;
+  align-items: stretch;
   z-index: 100;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 6px 8px max(16px, env(safe-area-inset-bottom, 16px)) 8px;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
 }
 
 .mobile-nav-item {
@@ -1744,16 +1748,27 @@ select.select {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--space-2) var(--space-1);
+  min-height: 58px;
+  padding: 10px 6px;
+  border-radius: 12px;
   color: var(--text-tertiary);
-  font-size: var(--font-size-xs);
+  font-size: 12.5px;
+  font-weight: 600;
   text-decoration: none;
-  transition: color var(--transition-fast);
-  gap: 2px;
+  transition: color var(--transition-fast), background var(--transition-fast);
+  gap: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-nav-item > span:first-child {
+  font-size: 22px;
+  line-height: 1;
 }
 
 .mobile-nav-item.active {
   color: var(--brand-primary);
+  background: var(--brand-primary-light);
+  font-weight: 700;
 }
 
 /* ─── Selection ─────────────────────────────────────────── */
