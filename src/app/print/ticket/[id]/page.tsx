@@ -4,6 +4,8 @@ import { formatCurrency, formatDate, REQUEST_TYPE_LABELS, CUSTOMER_TYPE_LABELS }
 import { STATUS_LABELS } from '@/lib/state-machine';
 import PrintToolbar from '@/components/print/PrintToolbar';
 import AutoFitLabelText from '@/components/print/AutoFitLabelText';
+import TvDiagramImage from '@/components/print/TvDiagramImage';
+import { getMarkedTvPartsForTicket, isTvDiagramElement } from '@/lib/tv-diagram-markers';
 import Link from 'next/link';
 
 const ZeroLogo = ({ size = 70 }: { size?: number }) => (
@@ -217,6 +219,8 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
             </table>
         );
     };
+
+    const markedTvParts = getMarkedTvPartsForTicket(ticket);
 
     // Default Fallback calculations
     const customerName = ticket.customer?.name || ticket.repairer?.name || '-';
@@ -465,18 +469,25 @@ export default async function TicketPrintPage({ params, searchParams }: TicketPr
                                     )
                                 )}
                                 {el.type === 'image' && el.content && (
-                                    <img
-                                        src={el.content}
-                                        alt="Logo"
-                                        style={{
-                                            width: '100%',
-                                            height: '100%',
-                                            objectFit: 'contain',
-                                            display: 'block',
-                                            WebkitPrintColorAdjust: 'exact',
-                                            printColorAdjust: 'exact',
-                                        }}
-                                    />
+                                    isTvDiagramElement(el, isRoll) ? (
+                                        <TvDiagramImage
+                                            src={el.content}
+                                            markedParts={markedTvParts}
+                                        />
+                                    ) : (
+                                        <img
+                                            src={el.content}
+                                            alt="Logo"
+                                            style={{
+                                                width: '100%',
+                                                height: '100%',
+                                                objectFit: 'contain',
+                                                display: 'block',
+                                                WebkitPrintColorAdjust: 'exact',
+                                                printColorAdjust: 'exact',
+                                            }}
+                                        />
+                                    )
                                 )}
                                 {el.type === 'divider' && (
                                     <div style={{

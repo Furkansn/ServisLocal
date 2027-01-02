@@ -1,4 +1,5 @@
 import { toJpeg } from 'html-to-image';
+import { drawTvDiagramMarkersOnCanvas, TvDiagramPartKey } from '@/lib/tv-diagram-markers';
 
 export function formatWhatsAppPhone(phone?: string): string {
     if (!phone) return '';
@@ -224,7 +225,8 @@ export function openWhatsAppTemplate(ticket: any, templateKey: WhatsAppTemplateK
 async function rasterizeImageElement(
     src: string,
     targetPixelWidth: number,
-    targetPixelHeight: number
+    targetPixelHeight: number,
+    tvMarkers?: TvDiagramPartKey[]
 ): Promise<{ dataUrl: string; naturalWidth: number; naturalHeight: number } | null> {
     if (!src) return null;
 
@@ -283,6 +285,10 @@ async function rasterizeImageElement(
     ctx.clearRect(0, 0, canvasW, canvasH);
     ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
+    if (tvMarkers && tvMarkers.length > 0) {
+        drawTvDiagramMarkersOnCanvas(ctx, drawX, drawY, drawW, drawH, tvMarkers);
+    }
+
     return {
         dataUrl: canvas.toDataURL('image/png'),
         naturalWidth: img.naturalWidth,
@@ -318,12 +324,18 @@ export async function shareReceiptViaWhatsApp({
             .map((imgEl) => {
                 const rect = imgEl.getBoundingClientRect();
                 const src = imgEl.getAttribute('src') || imgEl.src;
+                const rawMarkers = imgEl.getAttribute('data-tv-markers') || '';
+                const tvMarkers = rawMarkers
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean) as TvDiagramPartKey[];
                 return {
                     src,
                     x: rect.left - containerRect.left,
                     y: rect.top - containerRect.top,
                     width: rect.width || imgEl.offsetWidth,
                     height: rect.height || imgEl.offsetHeight,
+                    tvMarkers,
                 };
             })
             .filter((d) => Boolean(d.src) && d.width > 0 && d.height > 0);
@@ -337,8 +349,9 @@ export async function shareReceiptViaWhatsApp({
             width: elWidth,
             height: elHeight,
             filter: (node) => {
-                if (node instanceof Element && node.tagName.toUpperCase() === 'IMG') {
-                    return false;
+                if (node instanceof Element) {
+                    if (node.tagName.toUpperCase() === 'IMG') return false;
+                    if (node.getAttribute('data-tv-diagram-overlay') === 'true') return false;
                 }
                 return true;
             },
@@ -374,7 +387,7 @@ export async function shareReceiptViaWhatsApp({
 
         for (const desc of imgDescriptors) {
             try {
-                const raster = await rasterizeImageElement(desc.src, desc.width, desc.height);
+                const raster = await rasterizeImageElement(desc.src, desc.width, desc.height, desc.tvMarkers);
                 if (!raster) continue;
                 const xMm = offsetX + desc.x * pxToMmX;
                 const yMm = desc.y * pxToMmY;

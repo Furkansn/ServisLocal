@@ -2,6 +2,8 @@ import React from 'react';
 import { formatCurrency, formatDate, REQUEST_TYPE_LABELS, CUSTOMER_TYPE_LABELS } from '@/lib/constants';
 import { STATUS_LABELS } from '@/lib/state-machine';
 import AutoFitLabelText from '@/components/print/AutoFitLabelText';
+import TvDiagramImage from '@/components/print/TvDiagramImage';
+import { getMarkedTvPartsForTicket, isTvDiagramElement } from '@/lib/tv-diagram-markers';
 
 const ZeroLogo = ({ size = 70 }: { size?: number }) => (
     <img src="/logo.png" alt="Zero Elektronik Logo" width={size} height={size} style={{ objectFit: 'contain' }} />
@@ -26,6 +28,7 @@ export default function TicketPrintDocument({
     const printableHeight = isRoll
         ? (template?.heightMm ? `${printableHeightNum}px` : 'auto')
         : '1123px';
+    const markedTvParts = getMarkedTvPartsForTicket(ticket);
 
     // Dynamic Variables Replacement Parser
     const renderVariableText = (content?: string) => {
@@ -283,18 +286,25 @@ export default function TicketPrintDocument({
                                 )
                             )}
                             {el.type === 'image' && el.content && (
-                                <img
-                                    src={el.content}
-                                    alt="Logo"
-                                    style={{
-                                        width: '100%',
-                                        height: '100%',
-                                        objectFit: 'contain',
-                                        display: 'block',
-                                        WebkitPrintColorAdjust: 'exact',
-                                        printColorAdjust: 'exact',
-                                    }}
-                                />
+                                isTvDiagramElement(el, isRoll) ? (
+                                    <TvDiagramImage
+                                        src={el.content}
+                                        markedParts={markedTvParts}
+                                    />
+                                ) : (
+                                    <img
+                                        src={el.content}
+                                        alt="Logo"
+                                        style={{
+                                            width: '100%',
+                                            height: '100%',
+                                            objectFit: 'contain',
+                                            display: 'block',
+                                            WebkitPrintColorAdjust: 'exact',
+                                            printColorAdjust: 'exact',
+                                        }}
+                                    />
+                                )
                             )}
                             {el.type === 'divider' && (
                                 <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center' }}>

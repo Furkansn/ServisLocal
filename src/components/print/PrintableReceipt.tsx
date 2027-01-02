@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { getReceiptTemplate } from '@/actions/template';
 import { formatCurrency, formatDate, REQUEST_TYPE_LABELS, CUSTOMER_TYPE_LABELS } from '@/lib/constants';
 import { STATUS_LABELS } from '@/lib/state-machine';
+import TvDiagramImage from '@/components/print/TvDiagramImage';
+import { getMarkedTvPartsForTicket, isTvDiagramElement } from '@/lib/tv-diagram-markers';
 
 interface PrintableReceiptProps {
     ticket: any;
@@ -36,6 +38,8 @@ export const PrintableReceipt: React.FC<PrintableReceiptProps> = ({ ticket, temp
     }, [initialTemplate]);
 
     if (!ticket) return null;
+
+    const markedTvParts = getMarkedTvPartsForTicket(ticket);
 
     // Helper: Dynamic Variables Replacement Parser
     const renderVariableText = (content?: string) => {
@@ -257,16 +261,23 @@ export const PrintableReceipt: React.FC<PrintableReceiptProps> = ({ ticket, temp
                                 />
                             )}
                             {el.type === 'image' && el.content && (
-                                <img
-                                    src={el.content}
-                                    alt="Logo"
-                                    style={{
-                                        width: '100%',
-                                        height: '100%',
-                                        objectFit: 'contain',
-                                        display: 'block',
-                                    }}
-                                />
+                                isTvDiagramElement(el, false) ? (
+                                    <TvDiagramImage
+                                        src={el.content}
+                                        markedParts={markedTvParts}
+                                    />
+                                ) : (
+                                    <img
+                                        src={el.content}
+                                        alt="Logo"
+                                        style={{
+                                            width: '100%',
+                                            height: '100%',
+                                            objectFit: 'contain',
+                                            display: 'block',
+                                        }}
+                                    />
+                                )
                             )}
                             {el.type === 'divider' && (
                                 <div

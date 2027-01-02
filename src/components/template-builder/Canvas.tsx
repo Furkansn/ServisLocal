@@ -2,6 +2,8 @@
 
 import React, { useRef, useState } from 'react';
 import AutoFitLabelText from '@/components/print/AutoFitLabelText';
+import TvDiagramImage from '@/components/print/TvDiagramImage';
+import { isTvDiagramElement } from '@/lib/tv-diagram-markers';
 
 interface ElementStyles {
     fontFamily?: string;
@@ -436,11 +438,20 @@ export default function Canvas({
                             {el.type === 'image' && (
                                 <div style={{ width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
                                     {el.content ? (
-                                        <img 
-                                            src={el.content} 
-                                            alt="Logo / Visual" 
-                                            style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} 
-                                        />
+                                        isTvDiagramElement(el, canvasType === 'roll') ? (
+                                            <TvDiagramImage
+                                                src={el.content}
+                                                markedParts={['ekran']}
+                                                alt="TV Parça Şeması Önizleme"
+                                                pointerEventsNone
+                                            />
+                                        ) : (
+                                            <img 
+                                                src={el.content} 
+                                                alt="Logo / Visual" 
+                                                style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} 
+                                            />
+                                        )
                                     ) : (
                                         <div style={{
                                             width: '100%',

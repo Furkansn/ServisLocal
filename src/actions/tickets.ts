@@ -256,6 +256,13 @@ export async function getTicketsByIds(ids: string[]) {
                 },
                 orderBy: { createdAt: 'asc' },
             },
+            operations: {
+                select: {
+                    operationType: true,
+                    notes: true,
+                },
+                orderBy: { createdAt: 'asc' },
+            },
             serviceRecords: {
                 orderBy: { scheduledDate: 'asc' },
             },
