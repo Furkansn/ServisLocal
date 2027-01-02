@@ -90,6 +90,16 @@ export const PrintableReceipt: React.FC<PrintableReceiptProps> = ({ ticket, temp
         return result;
     };
 
+    const modelPrefix = ticket.model?.trim() ? `${ticket.model.trim()} - ` : '';
+    const formatServiceItemName = (label: string) => {
+        const clean = label.trim();
+        if (!modelPrefix) return clean;
+        if (clean.toLocaleUpperCase('tr-TR').startsWith(modelPrefix.toLocaleUpperCase('tr-TR'))) {
+            return clean;
+        }
+        return `${modelPrefix}${clean}`;
+    };
+
     // Table parsing & rendering
     const renderTable = (el: any) => {
         let tableItems: { name: string; price: number; quantity: number }[] = [];
@@ -108,15 +118,17 @@ export const PrintableReceipt: React.FC<PrintableReceiptProps> = ({ ticket, temp
         }
         if (parsedItems.length > 0) {
             parsedItems.forEach((item) => {
+                const baseName = item.customType || REQUEST_TYPE_LABELS[item.type as keyof typeof REQUEST_TYPE_LABELS] || item.type || 'Tamir Ücreti';
                 tableItems.push({
-                    name: REQUEST_TYPE_LABELS[item.type as keyof typeof REQUEST_TYPE_LABELS] || item.type || 'Tamir Ücreti',
+                    name: formatServiceItemName(baseName),
                     price: Number(item.price),
                     quantity: 1,
                 });
             });
         } else {
+            const baseName = REQUEST_TYPE_LABELS[ticket.requestType as keyof typeof REQUEST_TYPE_LABELS] || 'Tamir Ücreti';
             tableItems.push({
-                name: REQUEST_TYPE_LABELS[ticket.requestType as keyof typeof REQUEST_TYPE_LABELS] || 'Tamir Ücreti',
+                name: formatServiceItemName(baseName),
                 price: Number(ticket.repairPrice || 0),
                 quantity: 1,
             });
@@ -353,15 +365,17 @@ export const PrintableReceipt: React.FC<PrintableReceiptProps> = ({ ticket, temp
 
     if (parsedItems.length > 0) {
         parsedItems.forEach((item) => {
+            const baseName = item.customType || REQUEST_TYPE_LABELS[item.type as keyof typeof REQUEST_TYPE_LABELS] || item.type || 'Tamir Ücreti';
             fallbackItems.push({
-                name: REQUEST_TYPE_LABELS[item.type as keyof typeof REQUEST_TYPE_LABELS] || item.type || 'Tamir Ücreti',
+                name: formatServiceItemName(baseName),
                 price: Number(item.price),
                 quantity: 1,
             });
         });
     } else {
+        const baseName = REQUEST_TYPE_LABELS[ticket.requestType as keyof typeof REQUEST_TYPE_LABELS] || 'Tamir Ücreti';
         fallbackItems.push({
-            name: REQUEST_TYPE_LABELS[ticket.requestType as keyof typeof REQUEST_TYPE_LABELS] || 'Tamir Ücreti',
+            name: formatServiceItemName(baseName),
             price: Number(ticket.repairPrice || 0),
             quantity: 1,
         });

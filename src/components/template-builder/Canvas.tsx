@@ -72,7 +72,7 @@ const PREVIEW_DATA: Record<string, string> = {
 };
 
 const MOCK_REPAIR_ITEMS = [
-    { name: 'Ekran Değişimi', price: '₺12.000,00', qty: '1', total: '₺12.000,00' },
+    { name: '50AU7000 - Ekran Değişimi', price: '₺12.000,00', qty: '1', total: '₺12.000,00' },
     { name: 'Kumanda Satışı', price: '₺350,00', qty: '1', total: '₺350,00' },
 ];
 
