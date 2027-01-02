@@ -35,9 +35,12 @@ import {
     Sparkles,
     User,
     Package,
+    Eye,
+    Camera,
 } from 'lucide-react';
 
 import { useModulePermission } from '@/hooks/useModulePermission';
+import OperationDetailModal from '@/components/operations/OperationDetailModal';
 
 type OperationRecord = Awaited<ReturnType<typeof getTechnicianOperationsList>>[0];
 
@@ -62,6 +65,9 @@ export default function TechnicianOperationsPage() {
     const [leds, setLeds] = useState<any[]>([]);
     const [lgps, setLgps] = useState<any[]>([]);
     const [accessories, setAccessories] = useState<any[]>([]);
+
+    // View Detail Modal State
+    const [viewingOp, setViewingOp] = useState<OperationRecord | null>(null);
 
     // Edit Modal State
     const [editingOp, setEditingOp] = useState<OperationRecord | null>(null);
@@ -766,11 +772,14 @@ export default function TechnicianOperationsPage() {
                                     return (
                                         <tr
                                             key={op.id}
+                                            onClick={() => ticket && setViewingOp(op)}
                                             style={{
                                                 borderBottom: '1px solid var(--border-primary)',
                                                 background: idx % 2 === 0 ? 'transparent' : 'var(--bg-tertiary, rgba(255,255,255,0.015))',
                                                 transition: 'background 0.15s ease',
+                                                cursor: ticket ? 'pointer' : 'default',
                                             }}
+                                            title="Tamir detaylarını ve fotoğrafları görüntülemek için tıklayın"
                                         >
                                             {/* SÜTUN 1: Fiş No & Tarih */}
                                             <td style={{ padding: '9px 12px' }}>
@@ -780,6 +789,7 @@ export default function TechnicianOperationsPage() {
                                                             <Link
                                                                 href={`/tickets/${ticket.id}`}
                                                                 target="_blank"
+                                                                onClick={(e) => e.stopPropagation()}
                                                                 style={{
                                                                     color: 'var(--brand-primary, #38bdf8)',
                                                                     fontWeight: 800,
@@ -790,7 +800,7 @@ export default function TechnicianOperationsPage() {
                                                                     fontFamily: 'monospace',
                                                                     fontSize: '13px',
                                                                 }}
-                                                                title="Fiş Detayını Aç"
+                                                                title="Fiş Detayını Yeni Sekmede Aç"
                                                             >
                                                                 {ticket.ticketNo}
                                                                 <ExternalLink size={11} />
@@ -809,8 +819,24 @@ export default function TechnicianOperationsPage() {
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                            <span>📅</span> {formatDateTime(op.createdAt)}
+                                                        <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                                            <span>📅 {formatDateTime(op.createdAt)}</span>
+                                                            {(ticket as any)._count?.photos > 0 && (
+                                                                <span style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    gap: '3px',
+                                                                    fontSize: '10px',
+                                                                    fontWeight: 700,
+                                                                    color: '#10b981',
+                                                                    background: 'rgba(16, 185, 129, 0.12)',
+                                                                    padding: '0px 5px',
+                                                                    borderRadius: '4px',
+                                                                }}>
+                                                                    <Camera size={10} />
+                                                                    {(ticket as any)._count.photos}
+                                                                </span>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 ) : (
@@ -952,8 +978,32 @@ export default function TechnicianOperationsPage() {
                                             </td>
 
                                             {/* SÜTUN 7: Aksiyonlar */}
-                                            <td style={{ padding: '9px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                            <td
+                                                style={{ padding: '9px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
                                                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                                    {ticket && (
+                                                        <button
+                                                            onClick={() => setViewingOp(op)}
+                                                            style={{
+                                                                background: 'rgba(16, 185, 129, 0.14)',
+                                                                color: '#10b981',
+                                                                border: '1px solid rgba(16, 185, 129, 0.3)',
+                                                                padding: '4px 7px',
+                                                                borderRadius: '5px',
+                                                                cursor: 'pointer',
+                                                                fontSize: '11px',
+                                                                fontWeight: 700,
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '3px',
+                                                            }}
+                                                            title="Tamir detaylarını ve fotoğrafları görüntüle"
+                                                        >
+                                                            <Eye size={12} />
+                                                        </button>
+                                                    )}
                                                     <button
                                                         onClick={() => handleOpenEdit(op)}
                                                         style={{
@@ -1364,6 +1414,14 @@ export default function TechnicianOperationsPage() {
                     </div>
                 </div>
             )}
+
+            {/* Modern View Detail & Photos Popup */}
+            <OperationDetailModal
+                ticketId={viewingOp?.ticket?.id || null}
+                highlightedOperationId={viewingOp?.id || null}
+                onClose={() => setViewingOp(null)}
+                onEditOperation={viewingOp ? () => handleOpenEdit(viewingOp) : undefined}
+            />
         </div>
     );
 }

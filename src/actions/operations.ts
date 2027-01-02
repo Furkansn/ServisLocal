@@ -6,6 +6,7 @@ import { AuditAction, TicketStatus } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { syncOperationToCompatibility, deleteOperationFromCompatibility } from '@/actions/compatibility';
 import { createRemoteSaleForProduct, updateRemoteSaleForProduct, cancelRemoteSale } from '@/actions/integration';
+import { requireModuleView } from '@/lib/server-permissions';
 
 // ─── Add Operation ───────────────────────────────────────
 
@@ -524,14 +525,7 @@ export interface TechnicianOperationsFilter {
 }
 
 export async function getTechnicianOperationsList(filter?: TechnicianOperationsFilter) {
-    const session = await auth();
-    if (!session?.user?.id) throw new Error('Yetkisiz işlem: Lütfen giriş yapınız');
-
-    const userRoles = (session.user as any)?.roles || [];
-    const isAuthorized = userRoles.includes('OPERATOR') || userRoles.includes('COMPANY_ADMIN') || userRoles.includes('SUPER_ADMIN');
-    if (!isAuthorized) {
-        throw new Error('Bu sayfaya erişim yetkiniz bulunmamaktadır.');
-    }
+    await requireModuleView('technician-operations');
 
     const where: any = {};
 
@@ -579,6 +573,7 @@ export async function getTechnicianOperationsList(filter?: TechnicianOperationsF
                     brand: { select: { id: true, name: true } },
                     customer: { select: { id: true, name: true, phone: true } },
                     repairer: { select: { id: true, name: true, phone: true } },
+                    _count: { select: { photos: true, operations: true } },
                 },
             },
             installedProduct: {
@@ -616,4 +611,69 @@ export async function getTechnicianOperationsList(filter?: TechnicianOperationsF
             price: Number(op.installedProduct.price || 0),
         } : null,
     }));
+}
+
+export async function getOperationTicketDetail(ticketId: string) {
+    await requireModuleView('technician-operations');
+
+    const ticket = await prisma.repairTicket.findUnique({
+        where: { id: ticketId },
+        include: {
+            brand: { select: { id: true, name: true } },
+            customer: { select: { id: true, name: true, phone: true, city: true, district: true } },
+            repairer: { select: { id: true, name: true, phone: true, city: true, district: true } },
+            createdBy: { select: { id: true, name: true } },
+            assignedTechnician: { select: { id: true, name: true } },
+            operations: {
+                include: {
+                    performedBy: { select: { id: true, name: true } },
+                    installedProduct: {
+                        select: { id: true, name: true, sku: true, category: true, stock: true, price: true },
+                    },
+                },
+                orderBy: { createdAt: 'desc' },
+            },
+            accessories: {
+                include: {
+                    product: { select: { id: true, name: true } },
+                    soldBy: { select: { id: true, name: true } },
+                },
+                orderBy: { createdAt: 'desc' },
+            },
+            photos: {
+                include: {
+                    uploadedBy: { select: { id: true, name: true } },
+                },
+                orderBy: { createdAt: 'asc' },
+            },
+            customerNotes: {
+                include: { personnel: { select: { id: true, name: true } } },
+                orderBy: { createdAt: 'desc' },
+            },
+            repairerNotes: {
+                include: { personnel: { select: { id: true, name: true } } },
+                orderBy: { createdAt: 'desc' },
+            },
+        },
+    });
+
+    if (!ticket) return null;
+
+    return {
+        ...ticket,
+        repairPrice: Number(ticket.repairPrice || 0),
+        totalAmount: Number(ticket.totalAmount || 0),
+        paidAmount: Number(ticket.paidAmount || 0),
+        operations: ticket.operations.map(op => ({
+            ...op,
+            installedProduct: op.installedProduct
+                ? { ...op.installedProduct, price: Number(op.installedProduct.price || 0) }
+                : null,
+        })),
+        accessories: ticket.accessories.map(acc => ({
+            ...acc,
+            unitPrice: Number(acc.unitPrice || 0),
+            totalPrice: Number(acc.totalPrice || 0),
+        })),
+    };
 }
